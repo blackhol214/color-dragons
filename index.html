@@ -282,7 +282,7 @@ import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, 
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=19';
 import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones } from './src/dragones.js?v=20';
 import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=33';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=34';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=22';
 import * as F from './src/fiesta.js?v=20';
@@ -290,8 +290,8 @@ import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
 import { crearRendererSeguro, navegadorDe, pasosSinGraficos } from './src/graficos.js?v=1';
 import { CALIDADES, CLAVE_CALIDAD, CLAVE_CALIDAD_AUTO, leerCalidad, leerNivel, calidadInicial, ratioPara, bajarCalidad, ajustarResolucion } from './src/calidad.js?v=1';
-import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=35';
-import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=35';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
+import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=36';
+import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=36';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
 // 🖥️ La pantalla de "no se pudieron prender los gráficos 3D": qué pasó y cómo arreglarlo en TU navegador
 function mostrarSinGraficos(errores, enJuego = false) {
   ponerIdioma((() => { try { return localStorage.getItem('color-dragons:idioma') || 'es'; } catch (e) { return 'es'; } })());
@@ -2201,16 +2201,26 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     const def = nocheDe(noche.n);
     mallasObjetos = noche.objetos.map(o => { const m = modeloObjeto(def.objeto); m.position.set(o.x, o.y + 1, o.z); m.visible = o.estado === 'suelto'; scene.add(m); return m; });
   }
-  // 🔋 La máquina del sombrero (Center Lab): 6 enchufes que se prenden al conectar las baterías
+  // 🔋 La máquina del sombrero: en la noche 3 está ENCIMA de la mesa central (idea de Mathias). Tiene 6 enchufes
+  // de cada lado (la ves llegues por donde llegues). Cada batería entregada aparece metida en su enchufe y el enchufe se prende
   const maquina = (() => {
-    const g = new THREE.Group(); g.position.set(MAQUINA.x, MAQUINA.y, MAQUINA.z); scene.add(g);
-    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 1.2), lambert(0x4e5357)); cuerpo.position.y = 1.1; g.add(cuerpo);
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.05), lambert(0x2c3034)); panel.position.set(0, 1.25, 0.62); g.add(panel);
-    const enchufes = [];
-    for (let i = 0; i < 6; i++) { const e = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16), new THREE.MeshBasicMaterial({ color: 0x3a3a3a })); e.rotation.x = Math.PI / 2; e.position.set(-1.0 + (i % 3) * 1.0, 1.5 - Math.floor(i / 3) * 0.5, 0.66); g.add(e); enchufes.push(e); }
+    const g = new THREE.Group(); g.position.set(MESA_CENTRAL.x, 0.86, MESA_CENTRAL.z); g.visible = false; scene.add(g);
+    // (materiales propios, no los de lambert(): esos los comparten otras cosas, y estos se van a prender)
+    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 1.2), new THREE.MeshLambertMaterial({ color: 0x4e5357 })); cuerpo.position.y = 1.1; g.add(cuerpo);
+    const matPanel = new THREE.MeshLambertMaterial({ color: 0x2c3034 });
+    const enchufes = [], baterias = [];
+    for (const lado of [-1, 1]) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.05), matPanel); panel.position.set(0, 1.25, lado * 0.62); g.add(panel);
+      for (let i = 0; i < 6; i++) {
+        const x = (-1.0 + (i % 3) * 1.0) * lado, y = 1.5 - Math.floor(i / 3) * 0.5;   // (del otro lado se lee al revés: así el 1 siempre queda a tu izquierda)
+        const e = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16), new THREE.MeshBasicMaterial({ color: 0x3a3a3a })); e.rotation.x = Math.PI / 2; e.position.set(x, y, lado * 0.66); g.add(e);
+        const b = modeloObjeto('bateria', false); b.scale.setScalar(0.8); b.rotation.x = lado * Math.PI / 2; b.position.set(x, y, lado * 0.82); b.visible = false; g.add(b);   // acostada, con el polo + hacia afuera
+        (enchufes[i] = enchufes[i] || []).push(e); (baterias[i] = baterias[i] || []).push(b);
+      }
+    }
     const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8), METAL_OSCURO); cable.position.set(1.7, 1.1, 0); g.add(cable);
-    platforms.push({ x: MAQUINA.x, z: MAQUINA.z, hw: 1.6, hd: 0.6, top: MAQUINA.y + 2.2, bottom: MAQUINA.y });
-    return { g, enchufes };
+    const luz = new THREE.PointLight(0x9be36a, 0, 9); luz.position.y = 1.3; g.add(luz);   // ⚡ alumbra la mesa cuando se prende
+    return { g, enchufes, baterias, cuerpo, matPanel, luz, prendida: false };
   })();
   // 🔦 El apagón (noche 5): se apagan las luces y llevas una linterna
   // La linterna va en tu mano (adelante, a la derecha) y alumbra hacia donde miras: así no te alumbra a ti
@@ -2369,6 +2379,22 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       for (const p of c.paquetes) p.visible = llena;
       for (const l of c.luces) l.color.setHex(llena ? 0xf6e7b0 : 0x1b2326);   // prendida (luz cálida) o apagada
     });
+    // Noche 3: la máquina de las baterías
+    const conBaterias = !!(noche && nocheDe(noche.n).maquina);
+    maquina.g.visible = conBaterias;
+    for (let i = 0; i < 6; i++) {
+      const puesta = conBaterias && i < n;
+      for (const e of maquina.enchufes[i]) e.material.color.setHex(puesta ? 0x9be36a : 0x3a3a3a);
+      for (const b of maquina.baterias[i]) b.visible = puesta;
+    }
+    // ⚡ Con la 6 se prende TODA la máquina (idea de Mathias): brilla verde, latiendo, y hace un zumbido eléctrico (una vez)
+    const llena = conBaterias && n >= 6;
+    if (llena && !maquina.prendida && amb) amb.zumbido(volumenPuerta(Math.hypot(ps.pos.x - MESA_CENTRAL.x, ps.pos.z - MESA_CENTRAL.z), Math.abs(ps.pos.y - MESA_CENTRAL.y) > 3));
+    maquina.prendida = llena;
+    const late = llena ? 0.75 + 0.25 * Math.sin(performance.now() / 180) : 0;   // de 0,5 a 1: sube y baja
+    maquina.cuerpo.material.emissive.setRGB(0.18 * late, 0.45 * late, 0.12 * late);
+    maquina.matPanel.emissive.setRGB(0.1 * late, 0.3 * late, 0.08 * late);
+    maquina.luz.intensity = 1.6 * late;
   }
   function updateNoches(dt) {
     mostrarMesa();
@@ -2384,7 +2410,6 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (rellenoPlato) rellenoPlato.visible = platoLleno;
     // Los objetos giran y flotan
     mallasObjetos.forEach((m, i) => { m.userData.giro.rotation.y += dt * 1.5; m.userData.giro.position.y = Math.sin(t * 2 + i) * 0.12; });
-    for (let i = 0; i < 6; i++) maquina.enchufes[i].material.color.setHex(noche && nocheDe(noche.n).maquina && i < entregados(noche) ? 0x9be36a : 0x3a3a3a);
     if (!noche) return;
     const conServidor = red.id !== null;
     // La intro (con la voz del sombrero)

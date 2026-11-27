@@ -291,6 +291,16 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       if (!abre) { tono(g, t + 0.2, { onda: 'triangle', frecs: [180, 120], dur: 0.15, vol: 0.5, ataque: 0.002 }); tono(g, t + 0.2, { onda: 'square', frecs: [620], dur: 0.05, vol: 0.08, ataque: 0.001 }); }
       setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 1200);
     },
+    // ⚡ La máquina de las baterías se prende: un zumbido grave que arranca (sube un poquito) y unas chispitas
+    zumbido(vol = 1) {
+      if (vol <= 0.01 || ctx.state !== 'running') return;
+      const t = ahora() + 0.01, g = ctx.createGain(); g.gain.value = vol * 0.6; g.connect(busEfectos);
+      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 500; fl.connect(g);
+      tono(fl, t, { onda: 'sawtooth', frecs: [38, 60], dur: 2.2, vol: 0.35, ataque: 0.25 });   // "mmmMMMM" que arranca
+      tono(fl, t, { onda: 'sawtooth', frecs: [76, 120], dur: 2.2, vol: 0.18, ataque: 0.3 });
+      for (let i = 0; i < 6; i++) soplo(g, t + 0.15 + Math.random() * 1.4, { buf: blancoBuf, tipo: 'highpass', frecs: [3500], dur: 0.03, vol: 0.25, ataque: 0.001 });   // chispitas: "tzk"
+      setTimeout(() => { try { g.disconnect(); fl.disconnect(); } catch (e) {} }, 3000);
+    },
     // 🦘 Saltar: un "bup" que sube (como en Rectángulo Verde, pero más suave). Aterrizar: un "tunk" contra el piso duro (más fuerte si caes de alto)
     salto() {
       if (ctx.state !== 'running') return;
