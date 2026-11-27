@@ -291,6 +291,23 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       if (!abre) { tono(g, t + 0.2, { onda: 'triangle', frecs: [180, 120], dur: 0.15, vol: 0.5, ataque: 0.002 }); tono(g, t + 0.2, { onda: 'square', frecs: [620], dur: 0.05, vol: 0.08, ataque: 0.001 }); }
       setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 1200);
     },
+    // 🚨 La alarma de Azul cuando te ve: RUIDOSÍSIMA (dos tonos que se alternan, como sirena) durante 1 segundo
+    alarma(vol = 1) {
+      if (vol <= 0.01 || ctx.state !== 'running') return;
+      const t = ahora() + 0.01, g = ctx.createGain(); g.gain.value = vol * 0.45; g.connect(busEfectos);
+      for (let i = 0; i < 8; i++) tono(g, t + i * 0.125, { onda: 'square', frecs: [i % 2 ? 660 : 990], dur: 0.12, vol: 0.5, ataque: 0.004 });
+      tono(g, t, { onda: 'sawtooth', frecs: [400, 1400], dur: 1, vol: 0.25, ataque: 0.02 });
+      setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 1600);
+    },
+    // 💥 Azul se estrella: un golpe grave, ruido de lata y unas campanitas (está mareado)
+    choque(vol = 1) {
+      if (vol <= 0.01 || ctx.state !== 'running') return;
+      const t = ahora() + 0.01, g = ctx.createGain(); g.gain.value = vol * 0.6; g.connect(busEfectos);
+      tono(g, t, { frecs: [120, 40], dur: 0.35, vol: 0.8, ataque: 0.002 });
+      soplo(g, t, { buf: blancoBuf, tipo: 'bandpass', frecs: [1800, 600], q: 1.2, dur: 0.3, vol: 0.7, ataque: 0.002 });
+      for (let i = 0; i < 3; i++) tono(g, t + 0.3 + i * 0.18, { onda: 'triangle', frecs: [1500 + i * 300], dur: 0.25, vol: 0.18, ataque: 0.003 });
+      setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 1500);
+    },
     // 🪟 Los popups de Cyan: una melodía de piano de juguete MUY fuerte (estilo "The Entertainer", de 1902: libre para usar)
     // que se repite hasta que cierras los popups. Igual respeta tu volumen de efectos (silencio = no suena)
     popups(si) {

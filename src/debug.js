@@ -158,3 +158,104 @@ export function cerrarPopup(c) {
   c.popups += nuevos - 1;
   return nuevos;
 }
+
+// 💙 AZUL, el segundo dragón beta (diseño de Mathias): 25 ojos y UNA rueda, como monociclo. No entra a los edificios.
+//   'pasear'     → rueda despacio por las calles
+//   'camuflado'  → (el 30% de las veces) se vuelve invisible, menos 2 ojos y la rueda, y se queda quieto esperando
+//   'recarga'    → estabas cerca de su camuflaje: gira la rueda en el lugar… ¡y te embiste!
+//   'alarma'     → te vio: suena una alarma RUIDOSÍSIMA un segundo, apuntándote
+//   'embestir'   → sale disparado en línea recta hacia donde estabas (más rápido que tú). Si te hiciste a un lado, se pasa…
+//   'estrellado' → …y se estrella: queda mareado un rato
+// Si te atropella NO te mata de una: quedas aturdido 3 segundos. Al 3er golpe… valiste 🍔. Y si falla 5 embistes SEGUIDOS,
+// invoca a un YELLOW GLITCHEADO (sin colores) que te persigue aunque estés en tu caja y te saca de ella
+export const AZUL = {
+  rueda: 3,          // m/s paseando
+  embiste: 19,       // m/s embistiendo (tú corres a 12: hay que esquivarlo, no ganarle)
+  vista: 24,         // hasta dónde te ve
+  alarma: 1,         // segundos de alarma antes de salir
+  recarga: 0.8,      // segundos que se recarga cuando sale del camuflaje
+  cercaCamuflaje: 8, // a esta distancia de su camuflaje, te descubre
+  camuflaje: 0.3,    // 30% de las veces se camufla
+  camuflajeMax: 25,  // segundos que espera camuflado (después vuelve a rodar)
+  sigue: 6,          // embistiendo, sigue estos metros más allá de donde estabas
+  mareado: 3,        // segundos estrellado
+  alcance: 1.4,      // qué tan cerca te tiene que pasar para atropellarte
+  golpes: 3,         // al 3er golpe te mata
+  aturdido: 3,       // segundos que quedas aturdido después de cada golpe
+  fallidos: 5,       // embistes fallidos SEGUIDOS para invocar al Yellow glitcheado
+};
+export const nuevoAzul = (x = 380, z = 10) => ({ x, z, rot: 0, modo: 'pasear', t: 0, objetivo: null, dir: null, falta: 0, vel: 0, giro: 0, golpes: 0, fallidos: 0 });
+// Un punto de la calle al que se pueda llegar rodando en línea recta (sin atravesar edificios)
+function destinoRodando(a, azar) {
+  for (let k = 0; k < 30; k++) { const p = puntoEnCalle(azar); if (!cruzaEdificio(a.x, a.z, p.x, p.z)) return p; }
+  return { x: a.x, z: a.z };
+}
+const apuntar = (a, j) => { const dx = j.x - a.x, dz = j.z - a.z, d = Math.hypot(dx, dz) || 1; a.dir = { x: dx / d, z: dz / d }; a.rot = Math.atan2(dx, dz); a.falta = d + AZUL.sigue; };
+
+// Cada cuadro. j: tú ({ x, z, oculto }). Devuelve: 'alarma', 'camufla', 'recarga', 'estrella' (falló), 'invoca' (falló 5 seguidos),
+// 'golpe' (te atropelló: quedas aturdido), 'mata' (era el 3er golpe) o null
+export function tickAzul(a, dt, j, azar = Math.random) {
+  a.t += dt;
+  const dist = Math.hypot(j.x - a.x, j.z - a.z);
+  const teVe = !j.oculto && dist < AZUL.vista && !edificioEn(j.x, j.z) && !cruzaEdificio(a.x, a.z, j.x, j.z);
+  if (a.modo === 'pasear') {
+    if (teVe) { a.modo = 'alarma'; a.t = 0; a.vel = 0; apuntar(a, j); return 'alarma'; }
+    if (!a.objetivo || Math.hypot(a.objetivo.x - a.x, a.objetivo.z - a.z) < 0.8) {
+      if (a.objetivo && azar() < AZUL.camuflaje) { a.modo = 'camuflado'; a.t = 0; a.vel = 0; a.objetivo = null; return 'camufla'; }
+      a.objetivo = destinoRodando(a, azar);
+    }
+    const dx = a.objetivo.x - a.x, dz = a.objetivo.z - a.z, d = Math.hypot(dx, dz);
+    if (d > 0.01) { const paso = Math.min(d, AZUL.rueda * dt); a.x += dx / d * paso; a.z += dz / d * paso; a.rot = Math.atan2(dx, dz); a.vel = paso / dt; }
+    return null;
+  }
+  if (a.modo === 'camuflado') {
+    a.vel = 0;
+    if (!j.oculto && dist < AZUL.cercaCamuflaje && !cruzaEdificio(a.x, a.z, j.x, j.z)) { a.modo = 'recarga'; a.t = 0; apuntar(a, j); return 'recarga'; }
+    if (a.t > AZUL.camuflajeMax) { a.modo = 'pasear'; a.t = 0; }
+    return null;
+  }
+  if (a.modo === 'alarma' || a.modo === 'recarga') {
+    if (!j.oculto) apuntar(a, j);   // (te sigue apuntando mientras suena la alarma)
+    if (a.t >= (a.modo === 'alarma' ? AZUL.alarma : AZUL.recarga)) { a.modo = 'embestir'; a.t = 0; }
+    return null;
+  }
+  if (a.modo === 'embestir') {
+    const paso = Math.min(a.falta, AZUL.embiste * dt), nx = a.x + a.dir.x * paso, nz = a.z + a.dir.z * paso;
+    if (edificioEn(nx, nz) || nx < 272 || nx > 428 || nz < -110 || nz > 20) return fallo(a);   // ¡PUM! contra una pared
+    a.x = nx; a.z = nz; a.falta -= paso; a.vel = AZUL.embiste;
+    if (!j.oculto && dist < AZUL.alcance) {   // ¡te atropelló! (y él también se estrella)
+      a.golpes++; a.fallidos = 0; a.modo = 'estrellado'; a.t = 0; a.vel = 0;
+      return a.golpes >= AZUL.golpes ? 'mata' : 'golpe';   // (esta línea la escribió Mathias)
+    }
+    if (a.falta <= 0) return fallo(a);   // se pasó de largo: frena de golpe y se cae
+    return null;
+  }
+  if (a.modo === 'estrellado') {
+    a.vel = 0;
+    if (a.t >= AZUL.mareado) { a.modo = 'pasear'; a.t = 0; a.objetivo = null; }
+    return null;
+  }
+  return null;
+}
+// Falló el embiste: se estrella. Si ya van 5 seguidos, invoca al Yellow glitcheado
+function fallo(a) {
+  a.modo = 'estrellado'; a.t = 0; a.vel = 0; a.fallidos++;
+  if (a.fallidos >= AZUL.fallidos) { a.fallidos = 0; return 'invoca'; }
+  return 'estrella';
+}
+
+// 🟡👾 YELLOW GLITCHEADO (lo invoca Azul): un Yellow sin colores (como cuando a un juego se le pierden las texturas).
+// Te persigue AUNQUE estés en tu caja, atravesando paredes (está glitcheado), y cuando te alcanza te SACA de la caja
+// y desaparece. Si en 25 segundos no te alcanza, también desaparece
+export const YELLOW_GLITCH = { vel: 8, alcance: 1.3, dura: 25 };
+export const nuevoYellowGlitch = (x, z) => ({ x, z, rot: 0, t: 0 });
+// Devuelve 'saca' (te alcanzó), 'se-va' (se acabó su tiempo) o null
+export function tickYellowGlitch(y, dt, j) {
+  y.t += dt;
+  if (y.t >= YELLOW_GLITCH.dura) return 'se-va';
+  const dx = j.x - y.x, dz = j.z - y.z, d = Math.hypot(dx, dz);
+  if (d < YELLOW_GLITCH.alcance) return 'saca';
+  const paso = Math.min(d, YELLOW_GLITCH.vel * dt);
+  y.x += dx / d * paso; y.z += dz / d * paso; y.rot = Math.atan2(dx, dz);
+  return null;
+}
