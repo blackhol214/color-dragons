@@ -96,11 +96,17 @@ export const SALAS = [
     puertas: { n: [[232, 236]], s: [[232, 236]] } },
   { id: 'fSalida', zona: 'fiesta', nombre: 'Afuera', cielo: true, y: 0, x0: 226, x1: 242, z0: 54, z1: 66, pared: 0x3d4a3f, piso: 0x3f5a35,
     puertas: { n: [[232, 236]] } },
+
+  // ---------- 👾 La DEBUG NIGHT (idea de Mathias): una ciudad-fábrica abandonada, AFUERA (con cielo: ahí vuela Cyan).
+  // Los ~30 edificios donde se entra están en src/debug.js (EDIFICIOS). Las paredes de afuera son invisibles: el borde del mapa
+  { id: 'dFabrica', zona: 'debug', nombre: 'Fábrica abandonada', cielo: true, y: 0, x0: 270, x1: 430, z0: -112, z1: 22, pared: 0x4a3f38, piso: 0x3b3a2e,
+    puertas: {} },
 ];
 // Las salas que son parte del laboratorio (donde están los dragones y los objetos de las noches)
 export const delLab = s => !s.zona;
 export const LOBBY_SPAWN = { x: 113, y: 0, z: 9 };
 export const FIESTA_SPAWN = { x: 164, y: 0, z: 4 };
+export const DEBUG_SPAWN = { x: 350, y: 0, z: 14 };   // 👾 en el patio de la fábrica, mirando hacia la puerta
 
 // Escotillas: un hoyo en el piso principal con una escalera de mano que baja al subsuelo
 export const ESCOTILLAS = [

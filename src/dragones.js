@@ -6,7 +6,7 @@
 //   perseguir → te vio: corre derecho hacia ti
 //   buscar    → te perdió de vista: va a donde te vio por última vez
 //   caja      → te vio meterte en tu caja: la sigue aunque te muevas (y sobre tu caja sale un "!")
-import { SALAS, ESCOTILLAS, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, delLab } from './laboratorio.js?v=19';
+import { SALAS, ESCOTILLAS, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, delLab } from './laboratorio.js?v=21';
 import { MUEBLES } from './muebles.js?v=18';
 import { collideWalls } from './logic.js?v=18';
 

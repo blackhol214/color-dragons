@@ -164,6 +164,19 @@
   #codigoTeclas { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
   #codigoTeclas button { height:52px; border:0; border-radius:12px; background:#3a4a4e; color:#fff; font:700 22px system-ui, sans-serif; cursor:pointer; touch-action:manipulation; }
   #codigoTeclas button.ok { background:#2fae4e; }
+  /* 💻 Los popups de Cyan: ventanas de publicidad viejas que tapan la pantalla y tiemblan (se cierran con ✕) */
+  .popupCyan { position:fixed; z-index:40; width:min(78vw, 340px); border:3px solid #0a0a0a; background:#f3f3f3; box-shadow:8px 8px 0 #000; font:700 15px system-ui, sans-serif; animation:popupTiembla .18s infinite; }
+  .popupCyan[hidden] { display:none; }
+  .popupCyan .barra { display:flex; align-items:center; justify-content:space-between; padding:4px 6px; background:linear-gradient(90deg,#1b2fd1,#2ec4d6); color:#fff; font:700 13px monospace; }
+  .popupCyan .barra button { width:34px; height:28px; border:2px solid #000; background:#d9d9d9; font:900 18px monospace; cursor:pointer; touch-action:manipulation; }
+  .popupCyan img { display:block; width:100%; border-bottom:2px solid #000; }
+  .popupCyan .texto { padding:8px 10px 10px; text-align:center; color:#d40000; font:900 22px/1.1 Impact, 'Arial Black', sans-serif; text-shadow:2px 2px 0 #ffde00; }
+  .popupCyan .texto small { display:block; margin-top:8px; color:#1b2fd1; font:700 15px system-ui, sans-serif; text-shadow:none; }
+  @keyframes popupTiembla { 25% { transform:translate(-3px,2px); } 50% { transform:translate(2px,-2px); } 75% { transform:translate(-2px,-1px); } }
+  /* 🔥 El lobby glitcheado (cuando Cyan te mata): rayas de TV, tinte rojo y saltitos de color */
+  #glitchVelo { position:fixed; inset:0; z-index:5; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(255,0,80,.07) 0 2px, transparent 2px 5px), radial-gradient(ellipse at center, transparent 40%, rgba(140,0,20,.45)); animation:glitchSalto 1.7s steps(1) infinite; }
+  #glitchVelo[hidden] { display:none; }
+  @keyframes glitchSalto { 0% { transform:none; filter:none; } 7% { transform:translateX(-6px); filter:hue-rotate(90deg); } 9% { transform:none; filter:none; } 48% { transform:translateY(4px) skewX(3deg); } 50% { transform:none; } 81% { filter:invert(.15); } 83% { filter:none; } }
   /* 👻 Modo fantasma: la barrita (ir junto a un amigo, o volver al lobby) */
   #fantasmaBar { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:16; display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:16px; background:rgba(40,30,70,.88); color:#fff; font:700 15px system-ui, sans-serif; box-shadow:0 6px 20px rgba(0,0,0,.35); }
   #fantasmaBar[hidden] { display:none; }
@@ -261,6 +274,8 @@
   <div id="codigoPantalla">····</div>
   <div id="codigoTeclas"></div>
 </div>
+<div id="glitchVelo" hidden></div>
+<div id="popupsCyan"></div>
 <div id="fantasmaBar" hidden><button type="button" id="fantAnt" aria-label="Anterior" data-t-aria="fantasma.anterior">◀</button><span id="fantNombre"></span><button type="button" id="fantSig" aria-label="Siguiente" data-t-aria="fantasma.siguiente">▶</button><button type="button" id="fantLobby" data-t="fantasma.lobby">🏠 Lobby</button></div>
 <button id="ajustesBtn" type="button" aria-label="Ajustes de cámara" data-t-aria="ajustes.aria">⚙️</button>
 <div id="ajustesPanel" class="panelLobby" hidden><button type="button" class="cerrar" aria-label="Cerrar" data-t-aria="ui.cerrar">×</button><h2 data-t="ajustes.titulo">⚙️ Cámara</h2>
@@ -279,19 +294,20 @@
 <script type="module">
 import { subirCamara, alLado, moveAndCollide, squashStretch, rumboDeMovimiento, saveKey, serializeSave, parseSave, GUIA_COLORES, siguienteColorGuia } from './src/logic.js?v=19';
 import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, valoresEn, corto, acercarAngulo, piezasExplosion } from './src/red.js?v=19';
-import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=19';
-import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones } from './src/dragones.js?v=20';
+import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
+import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones } from './src/dragones.js?v=22';
 import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=34';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=39';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
-import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=22';
-import * as F from './src/fiesta.js?v=20';
+import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=24';
+import * as F from './src/fiesta.js?v=22';
+import * as DN from './src/debug.js?v=6';   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
 import { crearRendererSeguro, navegadorDe, pasosSinGraficos } from './src/graficos.js?v=1';
 import { CALIDADES, CLAVE_CALIDAD, CLAVE_CALIDAD_AUTO, leerCalidad, leerNivel, calidadInicial, ratioPara, bajarCalidad, ajustarResolucion } from './src/calidad.js?v=1';
-import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=36';
-import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=36';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
+import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=37';
+import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=37';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
 // 🖥️ La pantalla de "no se pudieron prender los gráficos 3D": qué pasó y cómo arreglarlo en TU navegador
 function mostrarSinGraficos(errores, enJuego = false) {
   ponerIdioma((() => { try { return localStorage.getItem('color-dragons:idioma') || 'es'; } catch (e) { return 'es'; } })());
@@ -483,7 +499,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     const matPared = lambert(s.pared, { map: texPared }), matPiso = lambert(s.piso, { map: texBaldosa }), MARCO = METAL_OSCURO;
     // Piso (con el hoyo de la escotilla si la hay) y techo (con el hoyo si una escotilla baja hasta aquí)
     for (const r of restarHoyos(s, [...ESCOTILLAS.filter(e => e.desde === s.id), ...(s.hoyos || [])])) {
-      plano(r.x0, r.x1, r.z0, r.z1, y, s.cielo ? lambert(0xffffff, { map: texPasto }) : matPiso);
+      plano(r.x0, r.x1, r.z0, r.z1, y, s.cielo ? lambert(s.zona === 'debug' ? 0x7a6a50 : 0xffffff, { map: texPasto }) : matPiso);   // (el patio de la fábrica: pasto seco)
       platforms.push({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, hw: (r.x1 - r.x0) / 2, hd: (r.z1 - r.z0) / 2, top: y, bottom: y - 0.3 });
     }
     for (const r of (s.cielo ? [] : restarHoyos(s, [...ESCOTILLAS.filter(e => e.hacia === s.id), ...(s.hoyosTecho || [])]))) {   // (afuera no hay techo)
@@ -1348,7 +1364,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function usarE() { if (fantasma) return; const u = queUsar(); if (u) u.hacer(); }
   usarBtn.addEventListener('click', e => { usarE(); e.currentTarget.blur(); });
   // 🔧 Para probar: con ?debug en el link, la consola puede ver y mover al jugador (window.cd)
-  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
+  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
   // La caja puesta: las solapas se cierran, y al caminar se bambolea un poquito
   function moverCaja(caja, puesta, caminando, dt, t) {
     caja.obj.visible = puesta;
@@ -1797,7 +1813,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   bloque(-38.9, -37.1, 0, 0.45, 11.3, 12.7, lambert(0x6e4d36));   // un banquito en el medio, para mirar las fotos
 
   // Saca una foto: arma un escenario chiquito (con su piso, su fondo y sus luces), lo filma con una cámara y lo guarda como imagen
-  function sacarFoto(armar, fondo, piso) {
+  function sacarFoto(armar, fondo, piso, { enLienzo = false } = {}) {   // enLienzo: devuelve un <canvas> (para usarlo en una página, como los popups de Cyan)
     const esc = new THREE.Scene(); esc.background = new THREE.Color(fondo);
     esc.add(new THREE.HemisphereLight(0xffffff, 0x554433, 0.75));
     const sol = new THREE.DirectionalLight(0xffffff, 0.65); sol.position.set(2, 5, 6); esc.add(sol);
@@ -1811,6 +1827,15 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     // de tres cuartos y un poquito desde arriba (como una foto de verdad, no de frente plano)
     cam.position.set(centro.x + dist * 0.25, centro.y + dist * 0.22, centro.z + dist * 0.97); cam.lookAt(centro);
     // con bordes suaves (multisample) y en buena resolución
+    if (enLienzo) {   // (se dibuja en grande y se copia píxel por píxel a un canvas; WebGL lo da de cabeza, así que se voltea)
+      const W = 640, H = 480, rt = new THREE.WebGLRenderTarget(W, H), px = new Uint8Array(W * H * 4);
+      renderer.setRenderTarget(rt); renderer.render(esc, cam); renderer.readRenderTargetPixels(rt, 0, 0, W, H, px); renderer.setRenderTarget(null); rt.dispose();
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d'), img = g.createImageData(W, H);
+      for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+      g.putImageData(img, 0, 0);
+      return cv;
+    }
     const rt = THREE.WebGLMultisampleRenderTarget && renderer.capabilities.isWebGL2 ? new THREE.WebGLMultisampleRenderTarget(1024, 768) : new THREE.WebGLRenderTarget(1024, 768);
     renderer.setRenderTarget(rt); renderer.render(esc, cam); renderer.setRenderTarget(null);
     return rt.texture;
@@ -1875,6 +1900,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function updateSusto(dt) {
     if (!susto) return;
     susto.t += dt;
+    if (susto.id === 'cyan' && susto.t > 1.3) { terminarSusto(); lobbyGlitch(); return; }   // 💻 Cyan: sin pagar, directo al lobby glitcheado
     if (susto.fase === 'susto' && susto.t > 1.3) {
       susto.fase = 'elegir';
       document.getElementById('perdisteTexto').textContent = tr('perdiste.texto', { nombre: susto.nombre, monedas: cuenta.monedas });
@@ -1917,6 +1943,12 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       const lanza = k(0.72, 0.82); o.position.x += fx * 0.5 * lanza; o.position.z += fz * 0.5 * lanza;
       mira = enMundo(c.cabeza); dist = 2.1;
       tiembla = t > 0.78 && t < 1.2 ? 0.16 : 0.02; negro = 0.85 * k(1, 1.2);
+    } else if (id === 'cyan') {
+      // 💻 Cyan: salta hacia ti con la pantalla pegada a tu cara, y la pantalla se vuelve puro glitch
+      const salto = k(0.15, 0.55); o.position.x += fx * 1.2 * salto; o.position.z += fz * 1.2 * salto; o.position.y += Math.sin(salto * Math.PI) * 0.8;
+      c.pantalla.material.map = c.carasTex[Math.random() < 0.5 ? 1 : 0];
+      mira = enMundo(c.pantalla); dist = 2.4 - 2.1 * k(0.4, 0.9);
+      tiembla = t > 0.4 ? 0.12 : 0.03; negro = k(1, 1.2);
     } else {
       // Yellow: la cámara queda quieta y él viene corriendo de frente
       const cara0 = enMundo(c.bola);
@@ -2262,7 +2294,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     for (const m of lamparas) m.color.setHex(on ? 0x1a1a1a : m.userData.color);
     mesaLinternas.visible = on; tengoLinterna = false; enMano.visible = false;
     linterna.intensity = 0;   // (la linterna se prende cuando la agarras de la mesa)
-    scene.fog.far = on ? 48 : 62;
+    scene.fog.far = on ? 48 : 62; scene.fog.color.setHex(0x111416); scene.background.setHex(0x111416);
   }
   // Empieza una noche: los objetos, los dragones de esa noche, el apagón y la intro
   function empezarNoche(q) {
@@ -2423,7 +2455,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       if (noche.fase === 'ganada' && noche.tiempo >= FIN_SEGUNDOS) {
         const sig = siguienteNoche(noche.n) || NOCHE_FINAL;
         guardarProgreso(sig);
-        if (sig === NOCHE_FINAL) empezarFinal(); else empezarNoche(nuevaNoche(sig));
+        if (sig === NOCHE_FINAL) empezarFinalODebug(); else empezarNoche(nuevaNoche(sig));
         return;
       }
     } else if (noche.fase === 'intro') noche.tiempo += dt;
@@ -2466,7 +2498,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       if (!nueva && entregados(noche) > antes) avisoEntrega(entregados(noche) - antes);
       if (fase !== noche.fase) cambioDeFase(); else pintarContador();
     } else if (m.tipo === 'nocheFase' && m.fase === 'final') {
-      guardarProgreso(NOCHE_FINAL); empezarFinal();   // 🎈 la noche final la juega cada uno en su compu
+      guardarProgreso(NOCHE_FINAL); empezarFinalODebug();   // 👾🎈 la Debug Night y la final las juega cada uno en su compu
     } else if (m.tipo === 'nocheFase' && noche) {
       noche.fase = m.fase; noche.tiempo = 0; cambioDeFase();
     } else if (m.tipo === 'plato') {
@@ -2524,7 +2556,9 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   const guardarProgreso = n => { nocheQueToca = n; pintarPantallaLobby(); };
   let enLobby = false, tiendaMuestra = null;
   function irAlLobby() {
-    enLobby = true; noche = null; fiesta = null;
+    enLobby = true; noche = null; fiesta = null; debugN = null;
+    glitch = false;
+    cyan = null; mostrarPopups(false); cyanCuerpo.obj.visible = false;
     for (const c of cuerposDragon.values()) c.obj.visible = false;
     for (const m of mallasObjetos) scene.remove(m);
     mallasObjetos = []; apagon(false);
@@ -3010,8 +3044,9 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     empezarDesdeLobby(progreso());
   }
   function empezarDesdeLobby(n) {
+    if (glitch) { empezarDebug(); return; }   // 🔥 del lobby glitcheado solo se sale a la Debug Night (con el reloj en 12 AM)
     if (red.id !== null) { enviar({ tipo: 'empezar', n }); return; }   // con amigos, empieza el servidor (para todos)
-    if (n === NOCHE_FINAL) empezarFinal(); else empezarNoche(nuevaNoche(n));
+    if (n === NOCHE_FINAL) empezarFinalODebug(); else empezarNoche(nuevaNoche(n));
   }
 
   // ---------- 🎈 La noche final: la fiesta de despedida (todo pasa en tu compu; el plan está en src/fiesta.js) ----------
@@ -3074,6 +3109,359 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     const luna = new THREE.Mesh(new THREE.CircleGeometry(4, 32), new THREE.MeshBasicMaterial({ color: 0xf2eed8, fog: false })); luna.position.set(250, 38, 120); luna.lookAt(234, 2, 60); scene.add(luna);
     const luzLuna = new THREE.DirectionalLight(0x9fb4e0, 0.5); luzLuna.position.set(250, 40, 120); luzLuna.target.position.set(234, 0, 60); scene.add(luzLuna, luzLuna.target);
   })();
+  // ---------- 👾 La DEBUG NIGHT (idea de Mathias): la fábrica abandonada. Sobrevive de las 12 AM a las 6 AM (src/debug.js) ----------
+  // ⚙️ Las cosas de fábrica que hay adentro de cada edificio (una por edificio, ver DN.COSAS). x, z: el centro del cuarto
+  const COSAS_FABRICA = (() => {
+    const metal = lambert(0x6a6f72), oxido = lambert(0x7a4a2e), amarillo = lambert(0xc9a227), oscuro = lambert(0x2e3133), madera = lambert(0x6a5034);
+    const cil = (r, h, mat, x, y, z, acostado = false) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16), mat); m.position.set(x, y, z); if (acostado) m.rotation.z = Math.PI / 2; scene.add(m); return m; };
+    return {
+      cinta: (x, z) => { bloque(x - 6, x + 6, 0, 1, z - 0.8, z + 0.8, metal); for (let i = -5; i <= 5; i += 2.5) bloque(x + i - 0.4, x + i + 0.4, 1, 1.7, z - 0.4, z + 0.4, madera); },
+      prensa: (x, z) => { bloque(x - 2, x + 2, 0, 1, z - 1.5, z + 1.5, oscuro); bloque(x - 2, x - 1.5, 1, 4, z - 0.3, z + 0.3, metal); bloque(x + 1.5, x + 2, 1, 4, z - 0.3, z + 0.3, metal); bloque(x - 2, x + 2, 4, 4.6, z - 0.6, z + 0.6, amarillo); bloque(x - 0.8, x + 0.8, 2.4, 4, z - 0.5, z + 0.5, metal, { solido: false }); },
+      tanques: (x, z) => { for (const dx of [-3.5, 0, 3.5]) { cil(1.3, 3.8, oxido, x + dx, 1.9, z); platforms.push({ x: x + dx, z, hw: 1.2, hd: 1.2, top: 3.8, bottom: 0 }); } cil(0.15, 7, metal, x, 3.4, z + 1.4, true); },
+      engranes: (x, z, e) => { for (const [dx, y, r] of [[-3, 2.4, 1.8], [0.2, 1.5, 1.1], [2.6, 2.6, 1.5]]) { const g = cil(r, 0.4, oxido, x + dx, y, e.z0 + 0.6); g.rotation.x = Math.PI / 2; for (let k = 0; k < 10; k++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.4), oxido), a = k / 10 * Math.PI * 2; d.position.set(x + dx + Math.cos(a) * r, y + Math.sin(a) * r, e.z0 + 0.6); d.rotation.z = a; scene.add(d); } } bloque(x - 4, x + 4, 0, 0.8, z, z + 1.6, metal); },
+      caldera: (x, z) => { cil(1.6, 7, oxido, x, 1.8, z, true); platforms.push({ x, z, hw: 3.5, hd: 1.5, top: 3.4, bottom: 0 }); cil(0.25, 3, metal, x - 2, 4.2, z); cil(0.25, 3, metal, x + 2, 4.2, z); },
+      estantes: (x, z) => { for (const dz of [-2, 1.5]) { bloque(x - 5, x + 5, 0, 3.2, z + dz - 0.5, z + dz + 0.5, metal, { camara: true }); for (let i = -4; i <= 4; i += 1.6) for (const y of [0.1, 1.2, 2.3]) if (Math.random() < 0.7) bloque(x + i - 0.5, x + i + 0.5, y, y + 0.8, z + dz - 0.4, z + dz + 0.4, madera, { solido: false }); } },
+      brazo: (x, z) => { cil(1, 0.8, amarillo, x, 0.4, z); platforms.push({ x, z, hw: 0.9, hd: 0.9, top: 0.8, bottom: 0 }); const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.6, 0.5), amarillo); b1.position.set(x + 0.4, 2, z); b1.rotation.z = -0.3; scene.add(b1); const b2 = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.4, 0.4), amarillo); b2.position.set(x + 1.6, 3.2, z); b2.rotation.z = -0.5; scene.add(b2); const pinza = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.6), oscuro); pinza.position.set(x + 2.7, 2.6, z); scene.add(pinza); },
+      horno: (x, z, e) => { bloque(x - 2.5, x + 2.5, 0, 3.5, e.z0 + 0.3, e.z0 + 3, oscuro); const boca = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.2), new THREE.MeshBasicMaterial({ color: 0xff6a1a })); boca.position.set(x, 1.2, e.z0 + 3.02); scene.add(boca); cil(0.4, 3, oxido, x, 5, e.z0 + 1.5); },
+      montacargas: (x, z) => { bloque(x - 1, x + 1, 0.3, 1.5, z - 1.4, z + 0.6, amarillo); bloque(x - 0.9, x - 0.8, 1.5, 3.2, z - 0.4, z + 0.6, oscuro, { solido: false }); bloque(x + 0.8, x + 0.9, 1.5, 3.2, z - 0.4, z + 0.6, oscuro, { solido: false }); bloque(x - 0.9, x + 0.9, 3.1, 3.2, z - 0.4, z + 0.6, oscuro, { solido: false }); bloque(x - 0.5, x + 0.5, 0.2, 0.3, z + 0.6, z + 2.2, metal, { solido: false }); for (const dx of [3, 4.5]) bloque(x + dx - 0.6, x + dx + 0.6, 0, 1.2, z - 0.6, z + 0.6, madera); },
+      mesas: (x, z) => { for (const dx of [-4, 0, 4]) { bloque(x + dx - 1.4, x + dx + 1.4, 0.9, 1.05, z - 0.7, z + 0.7, madera); for (const [a, b] of [[-1.3, -0.6], [1.3, -0.6], [-1.3, 0.6], [1.3, 0.6]]) bloque(x + dx + a - 0.05, x + dx + a + 0.05, 0, 0.9, z + b - 0.05, z + b + 0.05, metal, { solido: false }); bloque(x + dx - 0.3, x + dx + 0.3, 1.05, 1.25, z - 0.2, z + 0.2, oxido, { solido: false }); } },
+      camaras: (x, z, e) => { bloque(x - 6, x + 6, 0, 1, e.z0 + 1, e.z0 + 2.2, oscuro); for (let i = -2; i <= 2; i++) for (const y of [1.6, 2.8]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.1), new THREE.MeshBasicMaterial({ color: 0x2f4a3a })); p.position.set(x + i * 2.3, y, e.z0 + 0.35); scene.add(p); } },
+    };
+  })();
+  const humos = [];   // las chimeneas que sacan humo (x, y, z de la punta)
+  (() => {
+    const FA = SALAS.find(q => q.id === 'dFabrica'), oxido = lambert(0x7a4a2e), metal = lambert(0x55595c), madera = lambert(0x5a4632), oscuro = lambert(0x2e3133);
+    const cx = (FA.x0 + FA.x1) / 2, cz = (FA.z0 + FA.z1) / 2;
+    // El cielo: rojizo y sucio, como de humo de fábrica (una media esfera por dentro), con poquitas estrellas
+    const cielo = new THREE.Mesh(new THREE.SphereGeometry(190, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a1620, side: THREE.BackSide, fog: false }));
+    cielo.position.set(cx, 0, cz); scene.add(cielo);
+    const pts = [];
+    for (let i = 0; i < 220; i++) { const a = Math.random() * Math.PI * 2, b = 0.3 + Math.random() * 1.2, r = 185; pts.push(cx + Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, cz + Math.sin(a) * Math.cos(b) * r); }
+    const estrellas = new THREE.BufferGeometry(); estrellas.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    scene.add(new THREE.Points(estrellas, new THREE.PointsMaterial({ color: 0xffd7c8, size: 0.5, fog: false })));
+    const luz = new THREE.DirectionalLight(0xd08a70, 0.45); luz.position.set(cx + 40, 60, cz + 60); luz.target.position.set(cx, 0, cz); scene.add(luz, luz.target);
+    // 🏭 Alrededor de todo, MUCHOS edificios altos sacando humo (idea de Mathias): tapan el horizonte (no se puede ir allá)
+    const ladrillo = [lambert(0x5a3a32), lambert(0x4a4440), lambert(0x63473a), lambert(0x3e3a38)];
+    const chimenea = (x, z, base, alto) => {
+      const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, alto, 10), oxido); ch.position.set(x, base + alto / 2, z); scene.add(ch);
+      humos.push({ x, y: base + alto, z, espera: Math.random() });
+    };
+    const fondo = (x, z, ancho, largo, alto) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, largo), ladrillo[Math.floor(Math.random() * ladrillo.length)]); m.position.set(x, alto / 2, z); scene.add(m);
+      chimenea(x + (Math.random() - 0.5) * ancho * 0.5, z + (Math.random() - 0.5) * largo * 0.4, alto, 5 + Math.random() * 7);
+    };
+    for (let x = FA.x0 - 10; x < FA.x1 + 10; x += 15 + Math.random() * 4) { fondo(x, FA.z0 - 12 - Math.random() * 6, 13, 13, 18 + Math.random() * 16); fondo(x, FA.z1 + 12 + Math.random() * 6, 13, 13, 18 + Math.random() * 16); }
+    for (let z = FA.z0 - 10; z < FA.z1 + 10; z += 15 + Math.random() * 4) { fondo(FA.x0 - 12 - Math.random() * 6, z, 13, 13, 18 + Math.random() * 16); fondo(FA.x1 + 12 + Math.random() * 6, z, 13, 13, 18 + Math.random() * 16); }
+    // 🚪 Los edificios donde SÍ se entra (la lista está en src/debug.js): 4 paredes, la puerta al sur, techo y una lámpara colgando
+    const T = 0.3, PU = DN.PUERTA_EDIFICIO, letrero = (texto, x, y, z) => {
+      const tex = lienzo(128, 48, (g, w, h) => { g.fillStyle = '#c9b458'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d1d1d'; g.font = 'bold 30px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texto, w / 2, h / 2 + 2); });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(x, y, z); scene.add(m);
+    };
+    for (const e of DN.EDIFICIOS) {
+      const { x0, x1, z0, z1, alto } = e, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, mat = ladrillo[(x0 * 3 + z0) % 4 < 0 ? 0 : Math.floor(Math.abs(x0 * 3 + z0)) % 4];
+      bloque(x0, x1, 0, alto, z0, z0 + T, mat, { camara: true });
+      bloque(x0, x0 + T, 0, alto, z0, z1, mat, { camara: true });
+      bloque(x1 - T, x1, 0, alto, z0, z1, mat, { camara: true });
+      bloque(x0, mx - PU.ancho / 2, 0, alto, z1 - T, z1, mat, { camara: true });
+      bloque(mx + PU.ancho / 2, x1, 0, alto, z1 - T, z1, mat, { camara: true });
+      bloque(mx - PU.ancho / 2, mx + PU.ancho / 2, PU.alto, alto, z1 - T, z1, mat, { camara: true });   // (arriba de la puerta)
+      bloque(mx - PU.ancho / 2 - 0.15, mx + PU.ancho / 2 + 0.15, PU.alto, PU.alto + 0.15, z1 - 0.02, z1 + 0.1, oscuro, { solido: false });   // el marco
+      bloque(x0, x1, alto, alto + 0.3, z0, z1, lambert(0x3a3634), { camara: true });   // el techo
+      plano(x0 + T, x1 - T, z0 + T, z1 - T, 0.01, lambert(0x6a645c, { map: texBaldosa }));   // piso de cemento
+      letrero(e.id, mx, PU.alto + 0.6, z1 + 0.04);
+      if ((Math.abs(Math.round(x0 + z0))) % 3 === 0) chimenea(x0 + 2, z0 + 2, alto + 0.3, 4 + Math.random() * 4);   // algunos también sacan humo
+      const lamp = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.4, 12, 1, true), lambert(0x3a3d3f, { side: THREE.DoubleSide })); lamp.position.set(mx, alto - 0.6, mz); scene.add(lamp);
+      const foco = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); foco.position.set(mx, alto - 0.75, mz); scene.add(foco);
+      COSAS_FABRICA[e.cosa](mx, mz - 1, e);
+    }
+    // 🌑 Sombras: cada edificio tira una sombra oscura en el piso (como si la luna estuviera del otro lado)
+    const matSombra = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false });
+    for (const e of DN.EDIFICIOS) {
+      const largo = e.alto * 0.45;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(e.x1 - e.x0, largo), matSombra); m.rotation.x = -Math.PI / 2; m.position.set((e.x0 + e.x1) / 2 + 0.6, 0.025, e.z0 - largo / 2); scene.add(m);
+      const lado = new THREE.Mesh(new THREE.PlaneGeometry(largo * 0.7, e.z1 - e.z0), matSombra); lado.rotation.x = -Math.PI / 2; lado.position.set(e.x1 + largo * 0.35, 0.026, (e.z0 + e.z1) / 2 - 0.4); scene.add(lado);
+    }
+    // 💡 FAROLES (idea de Mathias): en cada cruce de calles, un poste con una lámpara que brilla y un charco de luz en el piso
+    const texCharco = lienzo(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 4, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,214,150,.75)'); r.addColorStop(0.5, 'rgba(255,190,110,.3)'); r.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+    const matCharco = new THREE.MeshBasicMaterial({ map: texCharco, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const matFoco = new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), poste = lambert(0x2b2d2f);
+    const farol = (x, z) => {
+      bloque(x - 0.12, x + 0.12, 0, 5.2, z - 0.12, z + 0.12, poste);
+      const brazo = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.1), poste); brazo.position.set(x + 0.55, 5.15, z); scene.add(brazo);
+      const cabeza = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.4, 0.3, 10), poste); cabeza.position.set(x + 1.1, 5, z); scene.add(cabeza);
+      const foco = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), matFoco); foco.position.set(x + 1.1, 4.82, z); scene.add(foco);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCharco, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.set(x + 1.1, 4.8, z); halo.scale.setScalar(2.2); scene.add(halo);
+      const charco = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), matCharco); charco.rotation.x = -Math.PI / 2; charco.position.set(x + 1.1, 0.03, z); scene.add(charco);
+    };
+    for (let c = 0; c < 5; c++) for (let f = 0; f < 4; f++) farol(299 + c * 26 - 2, -85 + f * 22 + 2);   // los cruces de las calles
+    for (let x = 280; x <= 420; x += 20) farol(x, 10);                                                    // y la plaza de abajo
+    // Afuera, en las calles: barriles oxidados y un camión viejo
+    const barril = (x, z) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 14), Math.random() < 0.5 ? oxido : lambert(0x3f5a4a)); b.position.set(x, 0.55, z); scene.add(b); platforms.push({ x, z, hw: 0.45, hd: 0.45, top: 1.1, bottom: 0 }); };
+    for (const [x, z] of [[300, 10], [301.1, 10.4], [392, 12], [276, -40], [424, -60], [333, -20], [372, -86], [348, 6]]) barril(x, z);
+    bloque(400, 408, 0, 2.6, 8, 11.2, lambert(0x4c5a62)); bloque(408, 410.4, 0, 2.0, 8.3, 10.9, lambert(0x6a3a30));
+  })();
+  // 💨 El humo: bolitas grises que salen de cada chimenea, suben, crecen y se desvanecen (solo se mueven en la Debug Night)
+  const texHumo = lienzo(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(200,190,185,.9)'); r.addColorStop(1, 'rgba(200,190,185,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  const bocanadas = [];
+  function updateHumo(dt) {
+    for (const h of humos) if ((h.espera -= dt) <= 0) {
+      h.espera = 0.35 + Math.random() * 0.3;
+      let b = bocanadas.find(q => !q.sp.visible);
+      if (!b) { if (bocanadas.length > 260) continue; b = { sp: new THREE.Sprite(new THREE.SpriteMaterial({ map: texHumo, color: 0x6e6460, transparent: true, depthWrite: false })) }; scene.add(b.sp); bocanadas.push(b); }
+      b.sp.position.set(h.x, h.y, h.z); b.sp.visible = true; b.vida = 0; b.dura = 5 + Math.random() * 2; b.vx = 1.2 + Math.random() * 0.6;   // (el viento empuja el humo hacia el este)
+    }
+    for (const b of bocanadas) {
+      if (!b.sp.visible) continue;
+      b.vida += dt; const k = b.vida / b.dura;
+      if (k >= 1) { b.sp.visible = false; continue; }
+      b.sp.position.y += dt * 2.2; b.sp.position.x += dt * b.vx;
+      b.sp.scale.setScalar(1.5 + k * 6); b.sp.material.opacity = 0.75 * (1 - k);
+    }
+  }
+  // 💻 CYAN (dibujo de Mathias): una LAPTOP con marco verde menta, pantalla negra con ojos naranjas enojados y teclado gris.
+  // Sus 4 patas son cables dobles (verde y rojo) que salen de las esquinas, y sus alas son 2 popups colgando de un cablecito
+  // 📸 Las fotos de los popups, hechas con los MODELOS 3D de verdad (idea de Mathias): Yellow de peluche en una habitación,
+  // y Grey comiéndose un paquete de comida. Se sacan con la misma cámara que las fotos del álbum secreto (la primera vez que se necesitan)
+  function fotoPeluche() {
+    return sacarFoto((g, esc) => {
+      const c = crearDragon('yellow'); g.add(c.obj);
+      for (const p of c.patas) p.cadera.rotation.x = -1.35;      // sentado, con las patitas para adelante (como peluche)
+      c.bola.position.y = 0.62; c.bola.rotation.set(-0.1, 0, 0.12);   // la cabeza un poquito ladeada
+      for (const a of c.alas) a.bis.rotation.z = a.lado * -0.5;   // las alitas caídas, blanditas
+      const costura = new THREE.Mesh(new THREE.TorusGeometry(0.83, 0.025, 6, 40), new THREE.MeshLambertMaterial({ color: 0x8a6a20 })); costura.rotation.y = Math.PI / 2; c.bola.add(costura);   // la costura del peluche
+      const etiqueta = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ map: lienzo(128, 76, (q, w, h) => { q.fillStyle = '#fff'; q.fillRect(0, 0, w, h); q.fillStyle = '#d40000'; q.font = 'bold 34px monospace'; q.fillText('$9.99', 8, 50); }) }));
+      etiqueta.position.set(0.75, 0.25, 0.75); etiqueta.rotation.z = -0.2; g.add(etiqueta);
+      // la habitación (en el escenario, no en el encuadre): pared con papel tapiz, ventana de noche, cama y repisa
+      const pared = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), new THREE.MeshLambertMaterial({ map: lienzo(256, 128, (q, w, h) => { q.fillStyle = '#e9cfd6'; q.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 22) { q.fillStyle = 'rgba(200,120,150,.3)'; q.fillRect(x, 0, 7, h); } }) }));
+      pared.position.set(0, 4, -2.2); esc.add(pared);
+      const ventana = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ color: 0x1c2a4a })); ventana.position.set(-1.9, 2.4, -2.18); esc.add(ventana);
+      const luna = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color: 0xf2eed8 })); luna.position.set(-1.6, 2.6, -2.17); esc.add(luna);
+      const cama = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 1.6), new THREE.MeshLambertMaterial({ color: 0x5a7bd1 })); cama.position.set(2.3, 0.35, -1.2); esc.add(cama);
+      const almohada = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.25, 0.6), new THREE.MeshLambertMaterial({ color: 0xffffff })); almohada.position.set(2.6, 0.82, -1.6); esc.add(almohada);
+    }, 0xe9cfd6, 0x9b6b43, { enLienzo: true });
+  }
+  function fotoGreyComiendo() {
+    return sacarFoto((g, esc) => {
+      const c = crearDragon('grey'); c.obj.rotation.y = 0.9; g.add(c.obj);
+      c.abajo.rotation.x = 0.8; c.arriba.rotation.x = -0.3;   // ¡la boca bien abierta!
+      const comida = modeloObjeto('comida', false); comida.scale.setScalar(1.3); c.cabeza.add(comida); comida.position.set(0, -0.05, 0.55); comida.rotation.set(0.4, 0.3, 0.2);
+      for (let k = 0; k < 3; k++) { const p = modeloObjeto('comida', false); p.position.set(1.4 + k * 0.5, 0.25, 0.6 - k * 0.3); p.rotation.y = k; esc.add(p); }   // más paquetes en el piso
+      for (let k = 0; k < 14; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), new THREE.MeshLambertMaterial({ color: 0xc8a060 })); m.position.set(0.6 + Math.random() * 1.2, 0.03, 0.2 + Math.random() * 1); esc.add(m); }   // migajas
+      const pared = new THREE.Mesh(new THREE.PlaneGeometry(20, 8), new THREE.MeshLambertMaterial({ color: 0x3c4a44 })); pared.position.set(0, 4, -2.5); esc.add(pared);
+    }, 0x3c4a44, 0x56635c, { enLienzo: true });
+  }
+  const ANUNCIOS = [
+    { titulo: '⚠️ AD.EXE', texto: 'BUY YOUR PLUSHIE NOW!!!!1!11', abajo: '¡¡COMPRA TU PELUCHE YA!!!!1!11', foto: fotoPeluche },
+    { titulo: '🍖 FREE_FOOD.EXE', texto: 'FOOD 4 UR DRAGGONS', abajo: 'COMIDA PA TUS DRAGONEZ', foto: fotoGreyComiendo },
+  ];
+  let fotosAnuncio = null;   // [{ lienzo, url }] (se sacan la primera vez)
+  function prepararAnuncios() {
+    if (fotosAnuncio) return;
+    fotosAnuncio = ANUNCIOS.map(a => { const cv = a.foto(); return { cv, url: cv.toDataURL('image/jpeg', 0.85) }; });
+    // las alas de Cyan muestran los mismos anuncios
+    cyanCuerpo.alas.forEach((a, i) => {
+      a.ala.material.map = lienzo(256, 210, (g, w, h) => {
+        g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(fotosAnuncio[i].cv, 8, 30, w - 16, h - 38);
+        g.fillStyle = '#1b2fd1'; g.fillRect(0, 0, w, 26); g.fillStyle = '#fff'; g.font = 'bold 15px monospace'; g.fillText('*popup*', 8, 18); g.fillStyle = '#d9d9d9'; g.fillRect(w - 26, 4, 20, 18);
+        g.strokeStyle = '#000'; g.lineWidth = 8; g.strokeRect(0, 0, w, h);
+      });
+      a.ala.material.needsUpdate = true;
+    });
+  }
+  // 🔌 Un tramo de cable MUY enredado (idea de Mathias): 3 cables (verde, rojo y verde oscuro) trenzados alrededor del tramo,
+  // con vueltas chuecas y unos rulitos que se salen. Va de y = 0 hacia abajo hasta y = -largo
+  const MATS_CABLE = [lambert(0x3a8a70), lambert(0xd23b2a), lambert(0x2a6a55)];
+  function cableEnredado(largo) {
+    const g = new THREE.Group();
+    MATS_CABLE.forEach((mat, k) => {
+      const pts = [], vueltas = 2.5 + Math.random() * 1.5, fase = k * 2.1;
+      for (let i = 0; i <= 24; i++) {
+        const f = i / 24, a = fase + f * vueltas * Math.PI * 2, r = 0.05 + Math.sin(f * 9 + k) * 0.025 + Math.random() * 0.02;
+        pts.push(new THREE.Vector3(Math.cos(a) * r, -f * largo, Math.sin(a) * r));
+      }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.022, 5), mat));
+    });
+    for (let k = 0; k < 2; k++) {   // rulitos que se salen del enredo
+      const rulo = new THREE.Mesh(new THREE.TorusGeometry(0.07 + Math.random() * 0.04, 0.018, 5, 14), MATS_CABLE[k % 2]);
+      rulo.position.set((Math.random() - 0.5) * 0.12, -largo * (0.25 + Math.random() * 0.5), (Math.random() - 0.5) * 0.12); rulo.rotation.set(Math.random() * 3, Math.random() * 3, 0); g.add(rulo);
+    }
+    return g;
+  }
+  const cyanCuerpo = (() => {
+    const obj = new THREE.Group(); obj.visible = false; scene.add(obj);
+    const cuerpo = new THREE.Group(); cuerpo.scale.setScalar(0.78); obj.add(cuerpo);   // (un poco más chico que antes: así cabe por todos lados)
+    const menta = new THREE.MeshLambertMaterial({ color: 0x6ee6c4 }), gris = lambert(0x747474), tecla = lambert(0x575757), negro = lambert(0x111111);
+    const Y = 1.55;   // la altura del teclado (bien parado: nada de depre)
+    // El teclado (con su borde menta) y las teclas
+    const borde = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.14, 1.35), menta); borde.position.y = Y; cuerpo.add(borde);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 1.2), gris); base.position.y = Y + 0.09; cuerpo.add(base);
+    for (let f = 0; f < 2; f++) for (let i = 0; i < 5; i++) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.22), tecla); k.position.set(-0.62 + i * 0.31 + f * 0.08, Y + 0.13, -0.3 + f * 0.32); cuerpo.add(k); }
+    const espacio = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.2), tecla); espacio.position.set(0.05, Y + 0.13, 0.36); cuerpo.add(espacio);
+    // La pantalla: se abre desde la orilla de atrás (la bisagra), casi derecha (mirándote, desafiante)
+    const bisagra = new THREE.Group(); bisagra.position.set(0, Y + 0.07, -0.62); bisagra.rotation.x = -0.08; cuerpo.add(bisagra);
+    const marco = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.45, 0.09), menta); marco.position.y = 0.72; bisagra.add(marco);
+    const carasTex = [0, 1].map(k => lienzo(160, 112, (g, w, h) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ec8a3c';   // ojos naranjas ENOJADOS (k = 1: entrecerrados, glitch)
+      for (const sx of [-1, 1]) { g.save(); g.translate(w / 2, k ? 24 : 14); g.scale(sx, k ? 0.6 : 1); g.beginPath(); g.moveTo(62, 10); g.quadraticCurveTo(58, 72, 8, 64); g.lineTo(8, 52); g.quadraticCurveTo(36, 46, 62, 10); g.fill(); g.restore(); }   // (la punta de afuera arriba y la de adentro abajo: ¡enojado!)
+      if (k) { g.fillStyle = 'rgba(110,230,196,.7)'; g.fillRect(0, 70, w, 4); g.fillRect(20, 30, w * 0.6, 2); }
+    }));
+    const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 1.22), new THREE.MeshBasicMaterial({ map: carasTex[0] })); pantalla.position.set(0, 0.72, 0.05); bisagra.add(pantalla);
+    // Atrás de la pantalla: la tapa de la laptop, con un logo que brilla y stickers
+    const tapa = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.4), new THREE.MeshLambertMaterial({ map: lienzo(256, 190, (g, w, h) => {
+      g.fillStyle = '#5ccfb0'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#e9fffa'; g.beginPath(); g.arc(w / 2, h / 2, 26, 0, 7); g.fill(); g.fillStyle = '#5ccfb0'; g.font = 'bold 26px monospace'; g.textAlign = 'center'; g.fillText('</>', w / 2, h / 2 + 9);   // el logo
+      g.save(); g.translate(48, 40); g.rotate(-0.25); g.fillStyle = '#ffde00'; g.fillRect(-30, -12, 60, 24); g.fillStyle = '#000'; g.font = 'bold 12px monospace'; g.fillText('ERROR', 0, 4); g.restore();   // stickers
+      g.save(); g.translate(206, 150); g.rotate(0.3); g.fillStyle = '#ff3b6b'; g.beginPath(); g.arc(0, 0, 18, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 13px monospace'; g.fillText('404', 0, 5); g.restore();
+    }) }));
+    tapa.position.set(0, 0.72, -0.05); tapa.rotation.y = Math.PI; bisagra.add(tapa);
+    // 4 patas de cables MUY enredados, cada una con muslo y canilla. Las de atrás salen de los lados de la bisagra
+    const patas = [];
+    for (const [x, z, fase] of [[-0.9, 0.6, 0], [0.9, 0.6, Math.PI], [-0.95, -0.55, Math.PI], [0.95, -0.55, 0]]) {
+      const cadera = new THREE.Group(); cadera.position.set(x, Y, z); cuerpo.add(cadera);
+      cadera.add(cableEnredado(0.8));
+      const rodilla = new THREE.Group(); rodilla.position.y = -0.8; cadera.add(rodilla);
+      rodilla.add(cableEnredado(0.8));
+      const enchufe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.2), lambert(0xd8d8d0)); enchufe.position.y = -0.82; rodilla.add(enchufe);
+      cadera.rotation.z = Math.sign(x) * (z < 0 ? 0.35 : 0.2);
+      patas.push({ cadera, rodilla, fase });
+    }
+    // Las alas: los 2 popups, colgando de un cablecito negro desde los lados de la pantalla (uno más grande)
+    const alas = [];
+    ANUNCIOS.forEach((a, i) => {
+      const lado = i ? 1 : -1, tam = i ? 1 : 1.25;
+      const ancla = new THREE.Group(); ancla.position.set(lado * 0.98, 0.8, 0); bisagra.add(ancla);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 4), negro); cable.rotation.z = Math.PI / 2; cable.position.x = lado * 0.25; ancla.add(cable);
+      const ala = new THREE.Mesh(new THREE.PlaneGeometry(1.25 * tam, 1.03 * tam), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+      ala.position.set(lado * (0.5 + 0.62 * tam), 0.15, 0); ala.rotation.z = lado * 0.2; ancla.add(ala);
+      alas.push({ bisagra: ancla, lado, ala });
+    });
+    // Su sombra en el piso (cuando vuela se queda abajo: así se nota que está volando)
+    const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }));
+    sombra.rotation.x = -Math.PI / 2; sombra.visible = false; scene.add(sombra);
+    return { obj, cuerpo, pantalla, carasTex, patas, alas, sombra, paso: 0 };
+  })();
+  let cyan = null;
+  function animarCyan(dt) {
+    const c = cyan, k = cyanCuerpo;
+    k.obj.visible = !!c; k.sombra.visible = !!c;
+    if (!c) return;
+    k.obj.position.set(c.x, c.y, c.z);
+    k.obj.rotation.y = acercarAngulo(k.obj.rotation.y, c.rot, Math.min(1, dt * 8));
+    const vuela = c.y > 0.3;
+    k.paso += dt * (vuela ? 0 : Math.min(14, 2 + c.vel * 1.6));
+    for (const p of k.patas) {
+      const s = Math.sin(k.paso + p.fase);
+      p.cadera.rotation.x = vuela ? 0.9 + Math.sin(t * 6 + p.fase) * 0.25 : s * 0.5;   // volando, los cables cuelgan hacia atrás y se mecen
+      p.rodilla.rotation.x = vuela ? 0.5 + Math.sin(t * 6 + p.fase + 1) * 0.2 : Math.max(0, -s) * 0.8;
+    }
+    const aleteo = vuela ? Math.sin(t * 16) * 0.9 : Math.sin(t * 2) * 0.1;   // volando, aletea fuerte con los popups
+    for (const a of k.alas) a.bisagra.rotation.z = a.lado * aleteo;
+    k.cuerpo.rotation.x = vuela && c.vel > 1 ? 0.35 : 0;                     // volando hacia adelante, se inclina
+    k.cuerpo.position.y = vuela ? Math.sin(t * 7) * 0.2 : Math.abs(Math.sin(k.paso)) * 0.06;
+    k.sombra.position.set(c.x, 0.03, c.z); k.sombra.scale.setScalar(Math.max(0.4, 1 - c.y * 0.05)); k.sombra.material.opacity = vuela ? 0.45 : 0;
+    // 👾 Glitcheándose (cerraste sus popups): tiembla, parpadea y su pantalla se rompe… y aparece lejos
+    if (c.glitch > 0) {
+      k.obj.visible = Math.random() < 0.6;
+      k.obj.position.x += (Math.random() - 0.5) * 0.5; k.obj.position.y += Math.random() * 0.3;
+      k.pantalla.material.map = k.carasTex[1];
+    } else k.pantalla.material.map = k.carasTex[Math.random() < 0.04 ? 1 : 0];   // a veces glitchea
+  }
+  // 🪟 Los popups en TU pantalla (cuando Cyan te alcanza). Cierras uno haciéndole clic en la ✕… y salen más
+  const popupsCaja = document.getElementById('popupsCyan');
+  let popupsCreados = 0;
+  function nuevoPopup() {
+    const i = popupsCreados++ % 2, a = ANUNCIOS[i];
+    const el = document.createElement('div'); el.className = 'popupCyan';
+    el.innerHTML = `<div class="barra"><span>${a.titulo}</span><button type="button" aria-label="Cerrar">✕</button></div><img alt=""><div class="texto">${a.texto}<small>${a.abajo}</small></div>`;
+    el.querySelector('img').src = fotosAnuncio[i].url;
+    el.style.left = `${2 + Math.random() * 52}vw`; el.style.top = `${6 + Math.random() * 48}vh`;
+    el.querySelector('button').addEventListener('click', e => {
+      e.stopPropagation(); el.remove();
+      if (!cyan) return;
+      const nuevos = DN.cerrarPopup(cyan);
+      for (let k = 0; k < nuevos; k++) nuevoPopup();
+    });
+    popupsCaja.appendChild(el);
+  }
+  function mostrarPopups(si) {
+    popupsCaja.innerHTML = '';
+    if (si) { popupsCreados = 0; nuevoPopup(); nuevoPopup(); if (document.pointerLockElement) document.exitPointerLock(); }   // (para poder hacer clic en la ✕)
+    if (amb) amb.popups(si);
+  }
+  // 🔥 El lobby glitcheado (idea de Mathias): si Cyan te mata, vuelves a un lobby en llamas con partículas de glitch,
+  // y la única salida es la puerta: te lleva otra vez a la Debug Night, con el reloj de vuelta en 12 AM
+  let glitch = false;
+  const glitchVelo = document.getElementById('glitchVelo');
+  const llamas = [], pixeles = [];
+  (() => {
+    const texLlama = lienzo(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w * 0.6, 2, w / 2, w * 0.6, w / 2); r.addColorStop(0, 'rgba(255,240,160,1)'); r.addColorStop(0.4, 'rgba(255,120,20,.85)'); r.addColorStop(1, 'rgba(200,20,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+    const L = SALAS.find(q => q.id === 'lobby');
+    for (let i = 0; i < 70; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texLlama, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const borde = Math.random() < 0.5;   // (la mayoría en las orillas, para que se pueda caminar por el medio)
+      const x = borde ? (Math.random() < 0.5 ? L.x0 + 1 + Math.random() * 3 : L.x1 - 1 - Math.random() * 3) : L.x0 + 1 + Math.random() * (L.x1 - L.x0 - 2);
+      const z = borde ? L.z0 + 1 + Math.random() * (L.z1 - L.z0 - 2) : (Math.random() < 0.5 ? L.z1 - 1 - Math.random() * 3 : L.z0 + 4 + Math.random() * 3);
+      sp.visible = false; scene.add(sp); llamas.push({ sp, x, z, k: Math.random(), vel: 0.5 + Math.random() * 0.6 });
+    }
+    const colores = [0xff2a6d, 0x2ee6ff, 0x7cff4f, 0xffffff];
+    for (let i = 0; i < 60; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshBasicMaterial({ color: colores[i % 4] }));
+      m.visible = false; scene.add(m); pixeles.push({ m, L });
+    }
+  })();
+  function updateGlitch(dt) {
+    glitchVelo.hidden = !glitch;
+    for (const f of llamas) {
+      f.sp.visible = glitch;
+      if (!glitch) continue;
+      f.k += dt * f.vel; if (f.k > 1) f.k -= 1;
+      f.sp.position.set(f.x + Math.sin(t * 3 + f.x) * 0.15, 0.3 + f.k * 2.6, f.z);
+      f.sp.scale.setScalar(1.6 * (1 - f.k * 0.7)); f.sp.material.opacity = 1 - f.k;
+    }
+    for (const p of pixeles) {
+      p.m.visible = glitch && Math.random() < 0.85;
+      if (glitch && Math.random() < dt * 6) p.m.position.set(p.L.x0 + Math.random() * (p.L.x1 - p.L.x0), Math.random() * 5, p.L.z0 + Math.random() * (p.L.z1 - p.L.z0));   // ¡salta a otro lado!
+    }
+  }
+  function lobbyGlitch() {
+    irAlLobby();
+    glitch = true;
+    showToast(tr('debug.glitch'), true, 5000);
+  }
+  let debugN = null, debugSuperada = false;   // la Debug Night que se está jugando (o null) · ¿ya la pasaste? (así sigues a la final)
+  function empezarDebug() {
+    enLobby = false; noche = null; fiesta = null; glitch = false; debugN = DN.nuevaDebug();
+    cyan = DN.nuevoCyan(350, -30); mostrarPopups(false); prepararAnuncios();
+    luzCielo.intensity = 0.95; luzAmbiente.intensity = 0.3; scene.fog.color.setHex(0x2a1d26); scene.background.setHex(0x2a1d26); scene.fog.far = 95;   // 🌫️ más claro que en el laboratorio (y la niebla rojiza, de humo)
+    for (const c of cuerposDragon.values()) c.obj.visible = false;
+    for (const m of mallasObjetos) scene.remove(m);
+    mallasObjetos = []; apagon(false); introEl.hidden = true; cartelEl.hidden = true; escapasteEl.hidden = true;
+    if (escondido) alternarEscondite();
+    enCaja = false; ps.pos.copy(alLado(DEBUG_SPAWN)); ps.vel.set(0, 0, 0); camYaw = 0;   // mirando hacia la fábrica
+    showToast(tr('debug.empieza'), true, 4500);
+  }
+  // Después de la noche 5 va la Debug Night (si todavía no la pasaste); después, la final
+  const empezarFinalODebug = () => (debugSuperada ? empezarFinal() : empezarDebug());
+  function updateDebug(dt) {
+    if (!debugN) return;
+    const d = debugN, antes = d.fase;
+    updateHumo(dt);
+    DN.tickDebug(d, dt, oculto());
+    // 💻 Cyan
+    if (cyan && !susto && d.fase === 'jugando') {
+      const ev = DN.tickCyan(cyan, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() });
+      if (ev === 'popups') mostrarPopups(true);
+      else if (ev === 'cerro') { mostrarPopups(false); showToast(tr('debug.cerraste'), false, 2500); }
+      else if (ev === 'mata') { mostrarPopups(false); asustar(cyanCuerpo, 'cyan', 'Cyan', () => {}, () => {}); }
+    }
+    animarCyan(dt);
+    contadorEl.hidden = false;
+    document.getElementById('contadorNoche').textContent = 'DEBUG NIGHT';
+    document.getElementById('contadorTexto').textContent = `🕛 ${DN.horaDe(d.reloj)}` + (oculto() && d.fase === 'jugando' ? tr('debug.pausa') : '');
+    if (antes !== 'amanecio' && d.fase === 'amanecio') { cartelEl.textContent = tr('debug.sobreviviste'); cartelEl.hidden = false; }
+    if (d.fase === 'amanecio' && d.tiempo >= 5) { debugSuperada = true; debugN = null; cyan = null; mostrarPopups(false); animarCyan(0); empezarFinal(); }   // 🎈 ¡a la fiesta!
+  }
   // La rampa: escalones que suben hacia el norte hasta el descanso (a 3 m)
   (() => {
     const R = F.RAMPA, n = R.escalones, largo = (R.zAbajo - R.zArriba) / n, mat = lambert(0x7a7f90);
@@ -3267,7 +3655,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     }
     if (f.fase === 'fin') {
       camera.position.set(181, 2.4, 3); camera.lookAt(181, 0.9, -3.2);
-      if (f.tiempo >= F.DURACION.fin) { guardarProgreso(1); irAlLobby(); }   // (después de escapar, la historia vuelve a empezar)
+      if (f.tiempo >= F.DURACION.fin) { guardarProgreso(1); debugSuperada = false; irAlLobby(); }   // (después de escapar, la historia vuelve a empezar)
       return true;
     }
     return false;
@@ -3442,6 +3830,8 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     updateEscenasAmigos(dt);
     updateNoches(dt);
     const fiestaCamara = updateFiesta(dt);
+    updateDebug(dt);
+    updateGlitch(dt);
     revisarPuertaLobby();
     revisarTienda(dt);
     updateCaminos(dt);

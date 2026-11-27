@@ -291,6 +291,20 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       if (!abre) { tono(g, t + 0.2, { onda: 'triangle', frecs: [180, 120], dur: 0.15, vol: 0.5, ataque: 0.002 }); tono(g, t + 0.2, { onda: 'square', frecs: [620], dur: 0.05, vol: 0.08, ataque: 0.001 }); }
       setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 1200);
     },
+    // 🪟 Los popups de Cyan: una melodía de piano de juguete MUY fuerte (estilo "The Entertainer", de 1902: libre para usar)
+    // que se repite hasta que cierras los popups. Igual respeta tu volumen de efectos (silencio = no suena)
+    popups(si) {
+      if (!si) { if (this._popups) { clearInterval(this._popups.id); const g = this._popups.g; setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 400); g.gain.value = 0; this._popups = null; } return; }
+      if (this._popups || ctx.state !== 'running') return;
+      const g = ctx.createGain(); g.gain.value = 0.32; g.connect(busEfectos);
+      const N = 0.13, notas = [[587, 1], [622, 1], [659, 1], [1047, 2], [659, 1], [1047, 2], [659, 1], [1047, 5], [1047, 1], [1175, 1], [1245, 1], [1319, 1], [1047, 1], [1175, 1], [1319, 2], [988, 1], [1175, 2], [1047, 4], [0, 2]];
+      const tocar = () => {
+        let t = ahora() + 0.05;
+        for (const [f, n] of notas) { if (f) { tono(g, t, { onda: 'square', frecs: [f], dur: n * N * 0.9, vol: 0.5, ataque: 0.004 }); tono(g, t, { onda: 'triangle', frecs: [f / 2], dur: n * N * 0.9, vol: 0.45, ataque: 0.004 }); } t += n * N; }
+      };
+      tocar();
+      this._popups = { g, id: setInterval(tocar, notas.reduce((s, [, n]) => s + n, 0) * N * 1000) };
+    },
     // ⚡ La máquina de las baterías se prende: un zumbido grave que arranca (sube un poquito) y unas chispitas
     zumbido(vol = 1) {
       if (vol <= 0.01 || ctx.state !== 'running') return;

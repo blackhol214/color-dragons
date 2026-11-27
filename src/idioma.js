@@ -101,6 +101,8 @@ export const TEXTOS = {
     'sala.fSpawn': 'Inicio de la fiesta', 'sala.fSalon': 'Salón de la fiesta', 'sala.fRampa': 'La rampa', 'sala.fBloques': 'Cuarto de las cajas', 'sala.fBajo': 'Cuarto de abajo',
     'sala.fPasillo': 'Pasillo de la fiesta', 'sala.fVent1': 'Ventilación', 'sala.fVent2': 'Ventilación', 'sala.fVent3': 'Ventilación final', 'sala.fVentA': 'Ventilación (sin salida)',
     'sala.fVentB': 'Ventilación (sin salida)', 'sala.fVentC': 'Ventilación (sin salida)', 'sala.fSalida': 'Afuera',
+    'debug.empieza': '👾 DEBUG NIGHT: sobrevive hasta las 6 AM. En tu caja el reloj se para…', 'debug.pausa': ' ⏸️ (en la caja el reloj no avanza)', 'debug.sobreviviste': '🌅 6 AM · ¡SOBREVIVISTE!', 'debug.cerraste': '✕ ¡Cerraste los popups! Cyan se fue… por ahora', 'debug.glitch': '🔥 ERR0R: el lobby se está quemando… cruza la puerta: la Debug Night empieza otra vez',
+    'sala.dFabrica': 'Fábrica abandonada',
     // Mascotas
     'mascotas.titulo': '🥚 Tienda de mascotas', 'mascotas.huevo': 'Huevo misterioso · {precio} 🪙', 'mascotas.abrir': 'Abrir', 'mascotas.salio': '🥚 ¡Te salió: {nombre}!',
     'mascotas.salioRara': '🌟 ¡WOW! ¡Te salió una rara: {nombre}!', 'mascotas.tuyas': 'Tus mascotas', 'mascotas.ninguna': 'Todavía no tienes mascotas: ¡abre un huevo!',
@@ -184,6 +186,8 @@ export const TEXTOS = {
     'sala.fSpawn': 'Party spawn', 'sala.fSalon': 'Party hall', 'sala.fRampa': 'The ramp', 'sala.fBloques': 'Box room', 'sala.fBajo': 'Room below',
     'sala.fPasillo': 'Party hallway', 'sala.fVent1': 'Vent', 'sala.fVent2': 'Vent', 'sala.fVent3': 'Final vent', 'sala.fVentA': 'Vent (dead end)',
     'sala.fVentB': 'Vent (dead end)', 'sala.fVentC': 'Vent (dead end)', 'sala.fSalida': 'Outside',
+    'debug.empieza': '👾 DEBUG NIGHT: survive until 6 AM. In your box the clock stops…', 'debug.pausa': ' ⏸️ (in the box the clock stops)', 'debug.sobreviviste': '🌅 6 AM · YOU SURVIVED!', 'debug.cerraste': '✕ You closed the popups! Cyan left… for now', 'debug.glitch': '🔥 ERR0R: the lobby is burning… go through the door: the Debug Night starts again',
+    'sala.dFabrica': 'Abandoned factory',
     'mascotas.titulo': '🥚 Pet shop', 'mascotas.huevo': 'Mystery egg · {precio} 🪙', 'mascotas.abrir': 'Open', 'mascotas.salio': '🥚 You got: {nombre}!',
     'mascotas.salioRara': '🌟 WOW! You got a rare one: {nombre}!', 'mascotas.tuyas': 'Your pets', 'mascotas.ninguna': "You don't have pets yet: open an egg!",
     'mascotas.llevarTodas': '🐾 Bring all {n} at once', 'mascotas.llevandoTodas': '🐾 Bringing all {n} ✓ (tap to put them away)', 'mascotas.llevar': 'Take', 'mascotas.llevando': 'With you ✓', 'mascotas.vender': 'Sell 1 (+{n} 🪙)', 'mascotas.vendiste': '🪙 You sold a duplicate {nombre} (+{n})',
