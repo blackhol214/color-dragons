@@ -49,25 +49,26 @@ export const edificioEn = (x, z) => EDIFICIOS.find(e => x > e.x0 && x < e.x1 && 
 // La puerta de un edificio: el centro de su pared sur
 export const puertaDe = e => ({ x: (e.x0 + e.x1) / 2, z: e.z1 });
 
-// 💻 CYAN (o DEBUG), el primer dragón beta (diseño de Mathias): una computadora vieja con 4 cables de patas y 2 popups
-// de publicidad como alas. Camina, y a veces VUELA (por encima de los techos). Es más rápido que Yellow.
-// Cuando te alcanza NO te mata de una: te salen 2 popups en la pantalla y suena una musiquita muy fuerte.
-// Cada popup que cierras hace salir MÁS (2, después 1, después ninguno: así no es imposible). Cuando cierras todos,
-// Cyan se GLITCHEA: tiembla y aparece lejos de ti (sigue en el mapa), y por un rato no te busca. Si pasan 30 segundos con popups abiertos y Cyan cerca… te mata.
+// 💻 CYAN (o DEBUG), el primer dragón beta (diseño de Mathias): una laptop con 4 cables de patas y 2 popups de publicidad
+// como alas. Paseando CAMINA por el piso. Cuando te ve, se echa a VOLAR y no se detiene hasta llegar a ti: aterriza enfrente
+// y te salen los popups (con una musiquita muy fuerte). Si te escondes en tu caja, igual llega, se queda esperando al lado
+// y después de un rato te QUITA LA CAJA: "ITS POPUP TIME". Cada popup que cierras hace salir MÁS (2, después 1, después
+// ninguno). Cuando cierras todos, Cyan se GLITCHEA y aparece lejos. Si pasan 30 segundos con popups abiertos y Cyan cerca… te mata.
 export const CYAN = {
-  camina: 5, corre: 9.5, vuela: 11,   // m/s (tú corres a 12; Yellow corre a 7)
+  camina: 5, vuela: 11,               // m/s (tú corres a 12; Yellow corre a 7)
   vista: 28,                          // hasta dónde te ve
   alturaVuelo: 11,                    // para pasar por encima de los techos (los edificios miden de 5 a 8)
-  alturaBaja: 4,                      // cuando vuela por la calle (bajito, así se ve que vuela)
+  alturaBaja: 4,                      // cuando vuela por la calle
   sube: 7,                            // qué tan rápido sube o baja (m/s)
-  alcance: 1.8,                       // qué tan cerca tiene que llegar para sacarte los popups
+  aterriza: 2,                        // a esta distancia de ti deja de avanzar y aterriza enfrente (Mathias: ¡2 metros como máximo!)
+  espera: 8,                          // segundos que espera al lado de tu caja antes de quitártela
   plazo: 30,                          // ⏱️ segundos que tienes para cerrar los popups
   cerca: 6,                           // a los 30 s te mata si está a menos de esto
   descanso: 10,                       // después de que cierras los popups, no te busca en estos segundos
   glitch: 0.7,                        // lo que dura el glitch antes de aparecer lejos
   lejos: 45,                          // …a cuántos metros de ti aparece (como mínimo)
 };
-export const nuevoCyan = (x = 350, z = -20) => ({ x, y: 0, z, rot: 0, modo: 'pasear', objetivo: null, volando: false, vuelo: 0, proximoVuelo: 5, popups: 0, cerrados: 0, cuenta: 0, descanso: 0, vel: 0, glitch: 0 });
+export const nuevoCyan = (x = 350, z = -20) => ({ x, y: 0, z, rot: 0, modo: 'pasear', objetivo: null, volando: false, popups: 0, cerrados: 0, cuenta: 0, descanso: 0, vel: 0, glitch: 0, trabado: 0 });
 
 // ¿La línea recta de a hasta b pasa por adentro de algún edificio (menos el de "salvo")?
 export function cruzaEdificio(ax, az, bx, bz, salvo = null) {
@@ -81,16 +82,25 @@ export function puntoEnCalle(azar = Math.random) {
   for (let k = 0; k < 50; k++) { const x = BORDE.x0 + azar() * (BORDE.x1 - BORDE.x0), z = BORDE.z0 + azar() * (BORDE.z1 - BORDE.z0); if (!edificioEn(x, z)) return { x, z }; }
   return { x: 350, z: 14 };
 }
-// Hacia dónde camina para llegar a (x, z): si eso está adentro de un edificio y Cyan no, primero va a la puerta (y al revés: si
-// Cyan está adentro y tú no, primero sale por su puerta)
-function siguientePaso(c, x, z) {
-  const suyo = edificioEn(c.x, c.z), tuyo = edificioEn(x, z);
+// Un punto de la calle al que se llega caminando en línea recta (sin atravesar edificios)
+function puntoAlcanzable(c, azar) {
+  for (let k = 0; k < 30; k++) { const p = puntoEnCalle(azar); if (!cruzaEdificio(c.x, c.z, p.x, p.z)) return p; }
+  return { x: c.x, z: c.z };
+}
+// Hacia dónde ir para llegar a (x, z): si eso está adentro de un edificio y Cyan no, primero va a la puerta (y al revés: si
+// Cyan está adentro y tú no, primero sale por su puerta). suyo: el edificio donde está Cyan (con los pies en el piso)
+function siguientePaso(c, suyo, x, z) {
+  const tuyo = edificioEn(x, z);
   if (suyo && suyo !== tuyo) { const p = puertaDe(suyo); return Math.abs(c.z - p.z) < 0.6 && Math.abs(c.x - p.x) < 1 ? { x: p.x, z: p.z + 1.5 } : { x: p.x, z: p.z - 0.4 }; }
   if (tuyo && tuyo !== suyo) { const p = puertaDe(tuyo); return Math.hypot(c.x - p.x, c.z - (p.z + 1)) < 0.8 ? { x: p.x, z: p.z - 1 } : { x: p.x, z: p.z + 1 }; }
   return { x, z };
 }
+const empezarPopups = c => { c.modo = 'popups'; c.popups = 2; c.cerrados = 0; c.cuenta = 0; c.vel = 0; c.volando = false; return 'popups'; };
+// Bajar (sin avanzar)
+const bajar = (c, dt) => { c.volando = false; c.vel = 0; c.y = Math.max(0, c.y - CYAN.sube * dt); };
 
-// Cada cuadro. j: tú ({ x, z, oculto }). Devuelve lo que pasó: 'popups' (te alcanzó), 'cerro' (cerraste los 2), 'mata', o null
+// Cada cuadro. j: tú ({ x, z, oculto }). Devuelve lo que pasó: 'te-vio' (despegó), 'espera' (aterrizó al lado de tu caja),
+// 'quita-caja' (te quitó la caja: ¡popups!), 'popups' (aterrizó enfrente tuyo), 'cerro' (cerraste todos), 'mata', o null
 export function tickCyan(c, dt, j, azar = Math.random) {
   const dist = Math.hypot(j.x - c.x, j.z - c.z);
   if (c.descanso > 0) c.descanso -= dt;
@@ -100,7 +110,7 @@ export function tickCyan(c, dt, j, azar = Math.random) {
     if (c.glitch <= 0) {
       let p = puntoEnCalle(azar);
       for (let k = 0; k < 60 && Math.hypot(p.x - j.x, p.z - j.z) < CYAN.lejos; k++) p = puntoEnCalle(Math.random);
-      c.x = p.x; c.z = p.z; c.y = 0; c.volando = false; c.vuelo = 0; c.objetivo = null;
+      c.x = p.x; c.z = p.z; c.y = 0; c.volando = false; c.objetivo = null;
     }
     return null;
   }
@@ -109,43 +119,62 @@ export function tickCyan(c, dt, j, azar = Math.random) {
     if (c.popups <= 0) { c.modo = 'pasear'; c.descanso = CYAN.descanso; c.glitch = CYAN.glitch; c.vel = 0; return 'cerro'; }
     c.cuenta += dt;
     if (c.cuenta >= CYAN.plazo && dist < CYAN.cerca) return 'mata';
-    if (dist > 1.4) mover(c, dt, j.x, j.z, CYAN.corre);
+    if (c.y > 0) bajar(c, dt);
+    else if (dist > 1.6) mover(c, dt, j.x, j.z, CYAN.camina * 1.6, false);
     else c.vel = 0;
     return null;
   }
-  // ✈️ Cada tanto se echa a volar un rato (paseando o persiguiéndote)
-  if ((c.proximoVuelo -= dt) <= 0) { c.vuelo = 5 + azar() * 4; c.proximoVuelo = 7 + azar() * 7; if (c.modo === 'pasear') c.objetivo = puntoEnCalle(azar); }
-  const mismo = c.y < 1.5 && edificioEn(c.x, c.z) === edificioEn(j.x, j.z);
-  const teVe = !j.oculto && c.descanso <= 0 && dist < CYAN.vista && (c.y > 6 || mismo || !cruzaEdificio(c.x, c.z, j.x, j.z));
-  if (teVe) c.modo = 'perseguir';
-  else if (c.modo === 'perseguir' && (j.oculto || dist > CYAN.vista * 1.3)) { c.modo = 'pasear'; c.objetivo = null; }
-  if (c.modo === 'perseguir') {
-    if (dist < CYAN.alcance && c.y < 1.5 && !j.oculto) { c.modo = 'popups'; c.popups = 2; c.cerrados = 0; c.cuenta = 0; c.vel = 0; return 'popups'; }
-    mover(c, dt, j.x, j.z, CYAN.corre);
+  // 📦 Esperando al lado de tu caja: si sales, ¡popups! Si no, después de un rato te quita la caja
+  if (c.modo === 'esperar') {
+    c.vel = 0; c.cuenta += dt;
+    if (!j.oculto) return empezarPopups(c);
+    if (c.cuenta >= CYAN.espera) { empezarPopups(c); return 'quita-caja'; }
     return null;
   }
-  // Pasear: va a un punto de la calle
-  if (!c.objetivo || Math.hypot(c.objetivo.x - c.x, c.objetivo.z - c.z) < 1) c.objetivo = puntoEnCalle(azar);
-  mover(c, dt, c.objetivo.x, c.objetivo.z, CYAN.camina);
+  // ✈️ Te vio: vuela hacia ti sin detenerse (aunque te escondas: ya te fijó) y aterriza enfrente
+  if (c.modo === 'perseguir') {
+    if (dist < CYAN.aterriza) {
+      bajar(c, dt);
+      if (c.y > 0.05) return null;
+      if (j.oculto) { c.modo = 'esperar'; c.cuenta = 0; return 'espera'; }
+      return empezarPopups(c);
+    }
+    // si estás adentro de un edificio: vuela hasta la puerta, aterriza ahí y entra caminando
+    const tuyo = edificioEn(j.x, j.z), puerta = tuyo && puertaDe(tuyo);
+    const caminando = (c.y < 1.5 && edificioEn(c.x, c.z)) || (puerta && Math.hypot(c.x - puerta.x, c.z - (puerta.z + 1)) < 1.5);
+    mover(c, dt, j.x, j.z, CYAN.camina * 1.6, !caminando);
+    return null;
+  }
+  // 🚶 Pasear: camina por el piso (no vuela) hasta que te ve
+  const mismo = edificioEn(c.x, c.z) === edificioEn(j.x, j.z);
+  const teVe = !j.oculto && c.descanso <= 0 && dist < CYAN.vista && (mismo || !cruzaEdificio(c.x, c.z, j.x, j.z));
+  if (teVe) { c.modo = 'perseguir'; c.objetivo = null; return 'te-vio'; }
+  if (!c.objetivo || Math.hypot(c.objetivo.x - c.x, c.objetivo.z - c.z) < 1) c.objetivo = puntoAlcanzable(c, azar);
+  mover(c, dt, c.objetivo.x, c.objetivo.z, CYAN.camina, false);
   return null;
 }
-// Se mueve hacia (x, z). Si un edificio le tapa el camino, VUELA por encima; cuando el camino está libre, aterriza
-export function mover(c, dt, x, z, vel) {
-  const adentro = (c.y < 1.5 && edificioEn(c.x, c.z)) || edificioEn(x, z);   // (volando por encima de un techo NO está adentro)
-  const meta = adentro ? siguientePaso(c, x, z) : { x, z };
-  if (c.vuelo > 0) c.vuelo -= dt;
+// Se mueve hacia (x, z). volar: true = va volando (bajito por la calle; alto si un edificio le tapa el camino).
+// Caminando (volar = false) nunca atraviesa paredes: si choca con una esquina, busca otro camino
+export function mover(c, dt, x, z, vel, volar = false) {
+  const suyo = c.y < 1.5 ? edificioEn(c.x, c.z) : null, destino = edificioEn(x, z);   // (volando por encima de un techo NO está adentro)
+  const meta = suyo || destino ? siguientePaso(c, suyo, x, z) : { x, z };
   if (c.trabado > 0) c.trabado -= dt;
-  const tapado = !adentro && cruzaEdificio(c.x, c.z, meta.x, meta.z);
-  c.volando = !adentro && (tapado || c.vuelo > 0 || c.trabado > 0);
+  const tapado = !suyo && cruzaEdificio(c.x, c.z, meta.x, meta.z, destino);
+  c.volando = !suyo && volar;
   const sobreTecho = c.y > 1.5 && edificioEn(c.x, c.z);
   const altura = !c.volando ? 0 : tapado || sobreTecho || c.trabado > 0 ? CYAN.alturaVuelo : CYAN.alturaBaja;
   c.y += Math.sign(altura - c.y) * Math.min(Math.abs(altura - c.y), CYAN.sube * dt);
   const dx = meta.x - c.x, dz = meta.z - c.z, d = Math.hypot(dx, dz);
   if (d < 0.01) { c.vel = 0; return; }
   c.rot = Math.atan2(dx, dz);
-  // (si todavía está subiendo y adelante hay un edificio, primero termina de subir)
   const paso = Math.min(d, (c.volando ? CYAN.vuela : vel) * dt), nx = c.x + dx / d * paso, nz = c.z + dz / d * paso;
-  if (c.y < 8.5 && !adentro && edificioEn(nx, nz)) { c.vel = 0; c.trabado = 1.5; return; }   // (chocó con una esquina: sube y la pasa volando)
+  const choca = edificioEn(nx, nz);
+  if (c.y < 8.5 && choca && choca !== suyo && !(choca === destino && !c.volando)) {   // (no se mete en una pared)
+    c.vel = 0;
+    if (volar) c.trabado = 1.5;      // volando: sube más y pasa por encima
+    else c.objetivo = null;          // caminando: busca otro camino
+    return;
+  }
   c.x = nx; c.z = nz; c.vel = paso / dt;
 }
 // Cerrar un popup (haciéndole clic). Salen más: los 2 primeros que cierras hacen salir 2 cada uno, los 3 siguientes 1,

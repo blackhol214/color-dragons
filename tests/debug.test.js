@@ -59,27 +59,67 @@ describe('🏭 la ciudad-fábrica', () => {
 import { mover, CYAN, nuevoCyan, tickCyan, cerrarPopup, cruzaEdificio, puntoEnCalle } from '../src/debug.js';
 describe('💻 Cyan', () => {
   const quieto = () => 0.5;
-  it('es más rápido que Yellow (7) pero más lento que tú (12)', () => { expect(CYAN.corre).toBeGreaterThan(7); expect(CYAN.corre).toBeLessThan(12); });
+  // Corre a Cyan hasta que pase "hasta" (o se acabe el tiempo). Devuelve todos los eventos
+  const hastaQue = (c, j, hasta, seg = 20) => { const evs = []; for (let i = 0; i < seg * 20; i++) { const e = tickCyan(c, 0.05, j, quieto); if (e) evs.push(e); if (e === hasta) break; } return evs; };
+  const conPopups = () => { const c = nuevoCyan(350, 9); hastaQue(c, { x: 350, z: 12, oculto: false }, 'popups'); return c; };
+  it('volando es más rápido que Yellow (7) pero más lento que tú (12)', () => { expect(CYAN.vuela).toBeGreaterThan(7); expect(CYAN.vuela).toBeLessThan(12); });
   it('sabe si un edificio tapa el camino', () => {
     const e = EDIFICIOS[0];
     expect(cruzaEdificio(e.x0 - 3, (e.z0 + e.z1) / 2, e.x1 + 3, (e.z0 + e.z1) / 2)).toBe(true);
     expect(cruzaEdificio(350, 14, 360, 14)).toBe(false);
   });
   it('los puntos para pasear están en la calle', () => { for (let i = 0; i < 30; i++) { const p = puntoEnCalle(); expect(edificioEn(p.x, p.z)).toBe(null); } });
-  it('si te ve en la calle, te persigue y al alcanzarte salen los popups (no te mata de una)', () => {
-    const c = nuevoCyan(350, 0);
-    let ev = null;
-    for (let i = 0; i < 200 && !ev; i++) ev = tickCyan(c, 0.05, { x: 350, z: 12, oculto: false }, quieto);
-    expect(ev).toBe('popups');
+  it('paseando camina por el piso: NUNCA vuela (idea de Mathias)', () => {
+    let semilla = 7; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+    const c = nuevoCyan(350, 14);
+    for (let i = 0; i < 2400; i++) { tickCyan(c, 0.05, { x: 0, z: 0, oculto: true }, azar); expect(c.y).toBe(0); expect(edificioEn(c.x, c.z)).toBe(null); }
+  });
+  it('cuando te ve, despega y vuela hacia ti', () => {
+    const c = nuevoCyan(350, -10);
+    expect(tickCyan(c, 0.05, { x: 350, z: 14, oculto: false }, quieto)).toBe('te-vio');
+    for (let i = 0; i < 20; i++) tickCyan(c, 0.05, { x: 350, z: 14, oculto: false }, quieto);
+    expect(c.y).toBeGreaterThan(2);
+    expect(c.volando).toBe(true);
+  });
+  it('llega volando, aterriza enfrente tuyo y salen los popups (no te mata de una)', () => {
+    const c = nuevoCyan(350, -10);
+    expect(hastaQue(c, { x: 350, z: 14, oculto: false }, 'popups')).toEqual(['te-vio', 'popups']);
+    expect(c.y).toBe(0);
+    expect(Math.hypot(c.x - 350, c.z - 14)).toBeLessThan(CYAN.aterriza);
     expect(c.popups).toBe(2);
   });
-  it('si estás en tu caja, no te saca los popups', () => {
+  it('🟥 (test de Mathias) aterriza enfrente tuyo a 2 metros como MÁXIMO', () => {
+    for (const desde of [-10, -9.7, -9.3, -8.8, -8.1, -6.6, -4.2]) {   // (desde varios lugares)
+      const c = nuevoCyan(350, desde);
+      hastaQue(c, { x: 350, z: 14, oculto: false }, 'popups');
+      expect(Math.hypot(c.x - 350, c.z - 14), `viniendo desde z = ${desde}`).toBeLessThanOrEqual(2);
+    }
+  });
+  it('si te escondes a mitad del vuelo, igual llega, espera al lado de tu caja y te la QUITA: ITS POPUP TIME', () => {
+    const c = nuevoCyan(350, -10);
+    tickCyan(c, 0.05, { x: 350, z: 14, oculto: false }, quieto);   // te vio…
+    const evs = hastaQue(c, { x: 350, z: 14, oculto: true }, 'quita-caja');   // …y te metiste en la caja
+    expect(evs).toEqual(['espera', 'quita-caja']);
+    expect(c.modo).toBe('popups');
+  });
+  it('espera unos 8 segundos al lado de la caja', () => {
+    const c = nuevoCyan(350, 12.5); c.modo = 'perseguir';
+    hastaQue(c, { x: 350, z: 14, oculto: true }, 'espera');
+    const t0 = c.cuenta; let t = 0;
+    while (tickCyan(c, 0.05, { x: 350, z: 14, oculto: true }, quieto) !== 'quita-caja' && t < 20) t += 0.05;
+    expect(t).toBeGreaterThan(7.5); expect(t).toBeLessThan(8.5); expect(t0).toBe(0);
+  });
+  it('si sales de la caja mientras espera: popups al tiro', () => {
+    const c = nuevoCyan(350, 12.5); c.modo = 'perseguir';
+    hastaQue(c, { x: 350, z: 14, oculto: true }, 'espera');
+    expect(tickCyan(c, 0.05, { x: 350, z: 14, oculto: false }, quieto)).toBe('popups');
+  });
+  it('si estás en tu caja y no te vio, no te pasa nada', () => {
     const c = nuevoCyan(350, 11);
-    for (let i = 0; i < 40; i++) expect(tickCyan(c, 0.05, { x: 350, z: 12, oculto: true }, quieto)).not.toBe('popups');
+    for (let i = 0; i < 40; i++) expect(tickCyan(c, 0.05, { x: 350, z: 12, oculto: true }, quieto)).toBe(null);
   });
   it('cada popup que cierras hace salir más, hasta que disminuyen (idea de Mathias)', () => {
-    const c = nuevoCyan(350, 11.5);
-    tickCyan(c, 0.05, { x: 350, z: 12, oculto: false }, quieto);
+    const c = conPopups();
     expect(c.modo).toBe('popups');
     expect(cerrarPopup(c)).toBe(2);   // cierras 1 → salen 2 (quedan 3)
     expect(c.popups).toBe(3);
@@ -90,8 +130,7 @@ describe('💻 Cyan', () => {
     expect(c.descanso).toBeGreaterThan(0);
   });
   it('al cerrarlos, NO se va volando: se glitchea y aparece lejos (pero en el mapa)', () => {
-    const c = nuevoCyan(350, 11.5), yo = { x: 350, z: 12, oculto: false };
-    tickCyan(c, 0.05, yo, quieto);
+    const c = conPopups(), yo = { x: 350, z: 12, oculto: false };
     while (c.popups > 0) cerrarPopup(c);
     tickCyan(c, 0.05, yo, quieto);
     expect(c.y).toBe(0);
@@ -101,44 +140,41 @@ describe('💻 Cyan', () => {
     expect(edificioEn(c.x, c.z)).toBe(null);
   });
   it('a los 30 segundos con los popups abiertos y Cyan ahí: te mata', () => {
-    const c = nuevoCyan(350, 11.5);
-    tickCyan(c, 0.05, { x: 350, z: 12, oculto: false }, quieto);
+    const c = conPopups();
     let ev = null, t = 0;
     while (!ev && t < 40) { ev = tickCyan(c, 0.1, { x: 350, z: 12, oculto: true }, quieto); t += 0.1; }   // (meterse en la caja no sirve)
     expect(ev).toBe('mata');
     expect(t).toBeGreaterThan(29); expect(t).toBeLessThan(31);
   });
-  it('si un edificio le tapa el camino, vuela por encima', () => {
+  it('persiguiéndote, si un edificio le tapa el camino, vuela por encima (nunca por adentro)', () => {
     const e = EDIFICIOS.find(q => !q.central), mz = (e.z0 + e.z1) / 2;
-    const c = nuevoCyan(e.x0 - 3, mz);
-    let vol = false;
-    for (let i = 0; i < 100; i++) { tickCyan(c, 0.05, { x: e.x1 + 3, z: mz, oculto: false }, quieto); if (c.volando && c.y > 8) vol = true; }
-    expect(vol).toBe(true);
-    for (let i = 0; i < 400; i++) { tickCyan(c, 0.05, { x: e.x1 + 3, z: mz, oculto: false }, quieto); if (edificioEn(c.x, c.z)) expect(c.y, 'pasó por adentro de la pared').toBeGreaterThan(8); }
+    const c = nuevoCyan(e.x0 - 3, mz); c.modo = 'perseguir';
+    let alto = false;
+    for (let i = 0; i < 400; i++) { tickCyan(c, 0.05, { x: e.x1 + 3, z: mz, oculto: false }, quieto); if (c.y > 8) alto = true; if (edificioEn(c.x, c.z)) expect(c.y, 'pasó por adentro de la pared').toBeGreaterThan(8); }
+    expect(alto).toBe(true);
   });
   it('cruzando varios edificios volando, nunca baja por adentro de un techo', () => {
     const c = nuevoCyan(274, -96);   // (en la esquina de arriba a la izquierda)
     for (let i = 0; i < 2000; i++) {
-      mover(c, 0.05, 420, 14, CYAN.corre);
+      mover(c, 0.05, 420, 14, CYAN.vuela, true);
       if (edificioEn(c.x, c.z)) expect(c.y, `en ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`).toBeGreaterThan(8);
     }
     expect(Math.hypot(c.x - 420, c.z - 14)).toBeLessThan(3);   // y llegó
   });
   it('paseando mucho rato nunca se queda atorado', () => {
     let semilla = 7; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
-    const c = nuevoCyan(350, 14), lejos = { x: 0, z: 0, oculto: false };
+    const c = nuevoCyan(350, 14), lejos = { x: 0, z: 0, oculto: true };
     let antes = { x: c.x, z: c.z };
-    for (let s = 0; s < 120; s++) {          // 2 minutos, revisando cada segundo
+    for (let s = 0; s < 120; s++) {          // 2 minutos, revisando cada 5 segundos
       for (let i = 0; i < 20; i++) tickCyan(c, 0.05, lejos, azar);
-      if (s % 5 === 4) { expect(Math.hypot(c.x - antes.x, c.z - antes.z) + Math.abs(c.y), `atorado en ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`).toBeGreaterThan(0.5); antes = { x: c.x, z: c.z }; }
-      if (edificioEn(c.x, c.z) && !c.objetivo) expect(c.y).toBeGreaterThan(8);
+      if (s % 5 === 4) { expect(Math.hypot(c.x - antes.x, c.z - antes.z), `atorado en ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`).toBeGreaterThan(0.5); antes = { x: c.x, z: c.z }; }
     }
   });
-  it('si estás adentro de un edificio, entra por la puerta', () => {
+  it('si estás adentro de un edificio, aterriza en la puerta y entra caminando', () => {
     const e = EDIFICIOS.find(q => !q.central), p = puertaDe(e), adentro = { x: p.x + 3, z: (e.z0 + e.z1) / 2, oculto: false };
-    const c = nuevoCyan(p.x, p.z + 4);
+    const c = nuevoCyan(p.x, p.z + 4); c.modo = 'perseguir';
     let ev = null;
-    for (let i = 0; i < 400 && !ev; i++) ev = tickCyan(c, 0.05, adentro, quieto);
+    for (let i = 0; i < 600 && ev !== 'popups'; i++) { ev = tickCyan(c, 0.05, adentro, quieto); if (edificioEn(c.x, c.z)) expect(c.y, 'adentro va caminando').toBeLessThan(1.5); }
     expect(ev).toBe('popups');
     expect(edificioEn(c.x, c.z)).toBe(e);
   });
