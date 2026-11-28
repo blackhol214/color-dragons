@@ -280,3 +280,38 @@ describe('💙 Azul: golpes, fallidos y el Yellow glitcheado (ideas de Mathias)'
     expect(e).toBe('se-va'); expect(y.t).toBeCloseTo(YELLOW_GLITCH.dura, 0);
   });
 });
+
+import { MINIJUEGOS, compuDe, expulsar, tickExpulsion, ESPACIO_MINIJUEGO } from '../src/debug.js';
+describe('🕹️ los minijuegos en la fábrica', () => {
+  it('a las 6 AM, si te faltan minijuegos, NO amanece', () => {
+    const d = nuevaDebug();
+    tickDebug(d, FIN + 5, false, 1);
+    expect(d.fase).toBe('jugando');
+    expect(horaDe(d.reloj)).toBe('6 AM');
+    expect(tickDebug(d, 0.1, false, 0)).toBe(true);   // ¡ahora sí!
+    expect(d.fase).toBe('amanecio');
+  });
+  it('cada computadora está adentro de su edificio', () => {
+    for (const mj of MINIJUEGOS) { const c = compuDe(mj); expect(edificioEn(c.x, c.z)).toBe(c.edificio); }
+  });
+  it('mientras juegas, un dragón que se acerca sale volando lejos (y aterriza en la calle)', () => {
+    const c = nuevoCyan(350, 10), yo = { x: 350, z: 14, oculto: false };
+    c.modo = 'perseguir';
+    expulsar(c, yo);
+    let maxY = 0;
+    for (let i = 0; i < 40; i++) { tickCyan(c, 0.05, yo); maxY = Math.max(maxY, c.y); }
+    expect(maxY).toBeGreaterThan(10);
+    expect(c.expulsion).toBe(null);
+    expect(c.y).toBe(0);
+    expect(Math.hypot(c.x - yo.x, c.z - yo.z)).toBeGreaterThan(ESPACIO_MINIJUEGO * 3);
+    expect(edificioEn(c.x, c.z)).toBe(null);
+    expect(c.modo).toBe('pasear');
+  });
+  it('a Azul también lo lanza lejos', () => {
+    const a = nuevoAzul(350, 10), yo = { x: 350, z: 14, oculto: false };
+    expulsar(a, yo);
+    for (let i = 0; i < 40; i++) tickAzul(a, 0.05, yo);
+    expect(a.expulsion).toBe(null);
+    expect(Math.hypot(a.x - yo.x, a.z - yo.z)).toBeGreaterThan(ESPACIO_MINIJUEGO * 3);
+  });
+});

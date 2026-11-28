@@ -173,6 +173,15 @@
   .popupCyan .texto { padding:8px 10px 10px; text-align:center; color:#d40000; font:900 22px/1.1 Impact, 'Arial Black', sans-serif; text-shadow:2px 2px 0 #ffde00; }
   .popupCyan .texto small { display:block; margin-top:8px; color:#1b2fd1; font:700 15px system-ui, sans-serif; text-shadow:none; }
   @keyframes popupTiembla { 25% { transform:translate(-3px,2px); } 50% { transform:translate(2px,-2px); } 75% { transform:translate(-2px,-1px); } }
+  /* 🕹️ El minijuego (en la computadora vieja): una pantalla de 8 bits grande en el medio */
+  #minijuego { position:fixed; inset:0; z-index:38; display:grid; place-items:center; background:rgba(0,0,0,.55); }
+  #minijuego[hidden] { display:none; }
+  #minijuego .crt { padding:14px 14px 10px; border-radius:18px; background:#cfc6ad; box-shadow:0 10px 40px rgba(0,0,0,.6), inset 0 -6px 0 #a99f86; }
+  #minijuego canvas { display:block; width:min(92vw, 960px); aspect-ratio:16/9; image-rendering:pixelated; border-radius:10px; background:#000; box-shadow:inset 0 0 30px rgba(0,0,0,.8); }
+  #minijuego .pie { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; font:700 13px ui-monospace, monospace; color:#4a4436; }
+  #minijuego button { border:0; border-radius:10px; padding:8px 12px; background:#4a4436; color:#fff; font:700 15px system-ui, sans-serif; cursor:pointer; touch-action:manipulation; }
+  #minijuego .tactil { display:none; gap:8px; }
+  #minijuego .tactil button { min-width:56px; height:48px; font-size:22px; }
   /* 🔥 El lobby glitcheado (cuando Cyan te mata): rayas de TV, tinte rojo y saltitos de color */
   #glitchVelo { position:fixed; inset:0; z-index:5; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(255,0,80,.07) 0 2px, transparent 2px 5px), radial-gradient(ellipse at center, transparent 40%, rgba(140,0,20,.45)); animation:glitchSalto 1.7s steps(1) infinite; }
   #glitchVelo[hidden] { display:none; }
@@ -275,6 +284,7 @@
   <div id="codigoTeclas"></div>
 </div>
 <div id="glitchVelo" hidden></div>
+<div id="minijuego" hidden><div class="crt"><canvas id="minijuegoLienzo" width="320" height="180"></canvas><div class="pie"><span id="minijuegoAyuda"></span><span class="tactil"><button type="button" data-t="izq">◀</button><button type="button" data-t="der">▶</button><button type="button" data-t="saltar">⤒</button></span><button type="button" id="minijuegoSalir">✕</button></div></div></div>
 <div id="popupsCyan"></div>
 <div id="fantasmaBar" hidden><button type="button" id="fantAnt" aria-label="Anterior" data-t-aria="fantasma.anterior">◀</button><span id="fantNombre"></span><button type="button" id="fantSig" aria-label="Siguiente" data-t-aria="fantasma.siguiente">▶</button><button type="button" id="fantLobby" data-t="fantasma.lobby">🏠 Lobby</button></div>
 <button id="ajustesBtn" type="button" aria-label="Ajustes de cámara" data-t-aria="ajustes.aria">⚙️</button>
@@ -297,17 +307,18 @@ import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, 
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
 import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones } from './src/dragones.js?v=22';
 import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=41';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=42';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=24';
 import * as F from './src/fiesta.js?v=22';
-import * as DN from './src/debug.js?v=9';   // 👾 la Debug Night
+import * as DN from './src/debug.js?v=10';
+import * as MJ from './src/minijuegos.js?v=1';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
 import { crearRendererSeguro, navegadorDe, pasosSinGraficos } from './src/graficos.js?v=1';
 import { CALIDADES, CLAVE_CALIDAD, CLAVE_CALIDAD_AUTO, leerCalidad, leerNivel, calidadInicial, ratioPara, bajarCalidad, ajustarResolucion } from './src/calidad.js?v=1';
-import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=38';
-import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=38';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
+import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=39';
+import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=39';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
 // 🖥️ La pantalla de "no se pudieron prender los gráficos 3D": qué pasó y cómo arreglarlo en TU navegador
 function mostrarSinGraficos(errores, enJuego = false) {
   ponerIdioma((() => { try { return localStorage.getItem('color-dragons:idioma') || 'es'; } catch (e) { return 'es'; } })());
@@ -1122,6 +1133,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   addEventListener('keydown', e => {
     if (!loginEl.hidden) return;                 // en la pantalla de inicio: solo se escribe el usuario
     if (!codigoPanel.hidden) { teclaCodigo(e); return; }   // 🔐 escribiendo el código secreto
+    if (minijuego) { teclaMinijuego(e, true); return; }    // 🕹️ jugando en la computadora vieja
     keys[e.code] = true;
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (fantasma && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE')) { cambiarFantasma(e.code === 'KeyQ' ? -1 : 1); return; }   // 👻 Q / E: ir junto a un amigo (de fantasma no puedes usar nada)
@@ -1136,7 +1148,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     else if (e.code === 'Escape' && !e.repeat) saltarEscena();   // Esc: saltar la escena
     if (e.code === 'KeyO' && !e.repeat) abrirAjustes(ajustesPanel.hidden);   // O: ajustes de cámara
   });
-  addEventListener('keyup', e => { keys[e.code] = false; });
+  addEventListener('keyup', e => { keys[e.code] = false; if (minijuego) teclaMinijuego(e, false); });
 
   let camYaw = Math.PI, camPitch = 0.35, dragging = false, lx = 0, ly = 0;
 
@@ -1351,6 +1363,8 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     const c = botonCerca(ps.pos);
     if (c) return { texto: tr(c.abierta ? 'usar.cerrarPuerta' : 'usar.abrirPuerta'), hacer: () => { c.abierta = !c.abierta; } };
     if (mesaLinternas.visible && !tengoLinterna && cercaMesaLinternas()) return { texto: tr('usar.linterna'), hacer: agarrarLinterna };
+    const mj = compuCerca();
+    if (mj) return { texto: tr('usar.jugar'), hacer: () => abrirMinijuego(mj) };   // 🕹️ la computadora vieja de un minijuego
     const iObj = noche ? objetoCerca(noche, ps.pos) : -1;
     if (iObj >= 0) return { texto: tr('usar.agarrar', { emoji: OBJETOS[nocheDe(noche.n).objeto].emoji }), hacer: () => agarrar(iObj) };
     if (cercaComedero() && !platoLleno) return { texto: tr('usar.comida'), hacer: () => { if (red.id !== null) enviar({ tipo: 'alimentar' }); else servirComida(); } };
@@ -2570,6 +2584,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     cyan = null; mostrarPopups(false); cyanCuerpo.obj.visible = false;
     azul = null; azulCuerpo.obj.visible = false;
     quitarYellowGlitch(); aturdido = 0; updateAturdido(0);
+    cerrarMinijuego();
     for (const c of cuerposDragon.values()) c.obj.visible = false;
     for (const m of mallasObjetos) scene.remove(m);
     mallasObjetos = []; apagon(false);
@@ -3532,9 +3547,101 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     glitch = true;
     showToast(tr('debug.glitch'), true, 5000);
   }
+  // 🕹️ LOS MINIJUEGOS (diseño de Mathias, primero hecho en Scratch): cada uno en una computadora vieja de pantalla gorda,
+  // escondida en un edificio. E para jugar. Mientras juegas, los dragones que se acercan SALEN VOLANDO
+  const compus = DN.MINIJUEGOS.map(mj => {
+    const c = DN.compuDe(mj), g = new THREE.Group(); g.position.set(c.x, 0, c.z); scene.add(g);
+    bloque(c.x - 0.8, c.x + 0.8, 0, 0.8, c.z - 0.45, c.z + 0.45, lambert(0x5a4632));   // la mesita
+    const beige = lambert(0xcfc6ad);
+    const caja = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.8), beige); caja.position.set(0, 1.2, -0.05); g.add(caja);
+    const pantallaTex = [false, true].map(hecho => lienzo(64, 48, (q, w, h) => { q.fillStyle = '#000'; q.fillRect(0, 0, w, h); q.fillStyle = hecho ? '#7cff4f' : '#f5d94a'; q.font = 'bold 9px monospace'; q.textAlign = 'center'; q.fillText(hecho ? '✓ OK' : 'PLAY?', w / 2, 30); q.fillRect(28, 8, 8, 8); }));
+    pantallaTex.forEach(tx => { tx.magFilter = THREE.NearestFilter; });
+    const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.5), new THREE.MeshBasicMaterial({ map: pantallaTex[0] })); pantalla.position.set(0, 1.22, 0.36); g.add(pantalla);
+    const teclado = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.28), beige); teclado.position.set(0, 0.83, 0.3); g.add(teclado);
+    return { mj, x: c.x, z: c.z, pantalla, pantallaTex };
+  });
+  function compuCerca() {
+    if (!debugN || debugN.fase !== 'jugando' || minijuego || (cyan && cyan.modo === 'popups')) return null;
+    const c = compus.find(q => Math.hypot(ps.pos.x - q.x, ps.pos.z - (q.z + 0.6)) < DN.CERCA_COMPU);
+    return c && !debugN.hechos.has(c.mj.id) ? c : null;
+  }
+  // La pantalla de 8 bits
+  const minijuegoEl = document.getElementById('minijuego'), mjLienzo = document.getElementById('minijuegoLienzo'), mjG = mjLienzo.getContext('2d');
+  mjG.imageSmoothingEnabled = false;
+  let minijuego = null;   // { compu, m: estado del minijuego (src/minijuegos.js), teclas, fin }
+  // Yellow en pixel art (14 × 16), como en el dibujo de Mathias: orejas, 2 ojos grandes (uno más grande) y 2 patitas
+  const SPRITE_YELLOW = [
+    'D....D.D....D.', 'DD...YDY...DD.', '.DD.YYYYY.DD..', '..DYYYYYYYD...', '..YYYYYYYYYY..', '.YYWWYYYWWWY..', '.YWWKWYWWKKW..', '.YWKKWYWKKKWY.',
+    '.YYWWYYYWWWYY.', '.YYYYYYYYYYYY.', '..YYYYYYYYYY..', '...YYYYYYYY...', '....YYYYYY....', '....YY..YY....', '....YY..YY....', '....YY..YY....'];
+  const COLORES_PIXEL = { Y: '#f5d94a', D: '#c9ad3a', W: '#ffffff', K: '#000000' };
+  function dibujarYellow(x, y, mira, paso) {
+    const x0 = Math.round(x - 7), y0 = Math.round(y - 16);
+    SPRITE_YELLOW.forEach((fila, r) => {
+      for (let col = 0; col < 14; col++) {
+        let ch = fila[mira < 0 ? 13 - col : col];
+        if (r >= 13 && paso && ch === 'Y' && ((col < 7) === (r === 15))) ch = '.';   // (las patitas se mueven al caminar)
+        if (ch !== '.') { mjG.fillStyle = COLORES_PIXEL[ch]; mjG.fillRect(x0 + col, y0 + r, 1, 1); }
+      }
+    });
+  }
+  function dibujarMinijuego() {
+    const { m } = minijuego, N = m.nivel, g = mjG;
+    g.fillStyle = '#000'; g.fillRect(0, 0, MJ.ANCHO, MJ.ALTO);
+    g.fillStyle = '#fff';
+    for (const p of N.plataformas) g.fillRect(p.x0, p.y, p.x1 - p.x0, 5);
+    g.fillRect(0, N.piso, MJ.ANCHO, 2);
+    // La puerta: cerrada (gris con candado) o abierta (amarilla, parpadeando)
+    const P = N.puerta, py = N.piso - P.alto;
+    if (m.abierta) { g.fillStyle = Math.floor(m.t * 4) % 2 ? '#f5d94a' : '#fff3a0'; g.fillRect(P.x, py, P.ancho, P.alto); g.fillStyle = '#000'; g.font = '7px monospace'; g.fillText('EXIT', P.x + 1, py - 3); }
+    else { g.strokeStyle = '#777'; g.lineWidth = 2; g.strokeRect(P.x + 1, py + 1, P.ancho - 2, P.alto - 2); g.fillStyle = '#777'; g.fillRect(P.x + 7, py + 12, 4, 5); }
+    // Los paquetes "f00d"
+    g.font = 'bold 6px monospace';
+    for (const c of m.comida) if (!c.tomada) { const bob = Math.round(Math.sin(m.t * 4 + c.x) * 1); g.fillStyle = '#9b7a45'; g.fillRect(c.x - 7, c.y - 16 + bob, 14, 16); g.fillStyle = '#7a5a2c'; g.fillRect(c.x - 7, c.y - 16 + bob, 14, 3); g.fillStyle = '#1b1208'; g.fillText('f00d', c.x - 7, c.y - 5 + bob); }
+    dibujarYellow(m.x, m.y, m.mira, m.vx !== 0 && m.enPiso && Math.floor(m.t * 8) % 2);
+    // Arriba: cuántos paquetes llevas
+    g.fillStyle = '#fff'; g.font = '8px monospace'; g.fillText(`f00d ${MJ.tomadas(m)}/${m.comida.length}`, 6, 12);
+    if (m.abierta && !m.gano) { g.fillStyle = '#f5d94a'; g.fillText('¡LA PUERTA SE ABRIÓ!', 110, 12); }
+    if (m.gano) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, MJ.ANCHO, MJ.ALTO); g.fillStyle = '#7cff4f'; g.font = 'bold 16px monospace'; g.fillText('¡NIVEL COMPLETO!', 85, 95); }
+  }
+  function abrirMinijuego(compu) {
+    if (escondido) alternarEscondite();
+    enCaja = false; ps.vel.set(0, 0, 0);
+    minijuego = { compu, m: MJ.nuevoMinijuego(), teclas: { izq: false, der: false, saltar: false }, fin: 0 };
+    document.getElementById('minijuegoAyuda').textContent = tr(IS_TOUCH ? 'minijuego.ayudaTouch' : 'minijuego.ayuda');
+    minijuegoEl.querySelector('.tactil').style.display = IS_TOUCH ? 'flex' : 'none';   // (en el celular: botones en la pantalla)
+    minijuegoEl.hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  function cerrarMinijuego() { minijuego = null; minijuegoEl.hidden = true; }
+  function teclaMinijuego(e, abajo) {
+    const t = minijuego && minijuego.teclas; if (!t) return;
+    if (abajo && e.code === 'Escape') { cerrarMinijuego(); return; }
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') t.izq = abajo;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') t.der = abajo;
+    if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') { t.saltar = abajo; e.preventDefault(); }
+  }
+  document.getElementById('minijuegoSalir').addEventListener('click', e => { e.currentTarget.blur(); cerrarMinijuego(); });
+  minijuegoEl.querySelectorAll('.tactil button').forEach(b => {
+    const poner = v => e => { e.preventDefault(); if (minijuego) minijuego.teclas[b.dataset.t] = v; };
+    b.addEventListener('pointerdown', poner(true)); b.addEventListener('pointerup', poner(false)); b.addEventListener('pointerleave', poner(false));
+  });
+  function updateMinijuego(dt) {
+    for (const c of compus) c.pantalla.material.map = c.pantallaTex[debugN && debugN.hechos.has(c.mj.id) ? 1 : 0];
+    if (!minijuego) return;
+    const mj = minijuego, enPisoAntes = mj.m.enPiso;
+    const ev = MJ.tickMinijuego(mj.m, Math.min(dt, 1 / 30), mj.teclas);
+    if (amb) { if (enPisoAntes && !mj.m.enPiso && mj.m.vy < 0) amb.bip('salto'); if (ev) amb.bip(ev); }
+    if (ev === 'gano') { debugN.hechos.add(mj.compu.mj.id); showToast(tr('minijuego.ganaste', { n: debugN.hechos.size, total: DN.MINIJUEGOS.length }), false, 3500); }
+    dibujarMinijuego();
+    if (mj.m.gano && (mj.fin += dt) > 1.6) cerrarMinijuego();
+    // 🚀 Los dragones que se acercan mientras juegas, salen volando lejos
+    const yo = { x: ps.pos.x, z: ps.pos.z };
+    for (const d of [cyan, azul]) if (d && !d.expulsion && Math.hypot(d.x - yo.x, d.z - yo.z) < DN.ESPACIO_MINIJUEGO) DN.expulsar(d, yo);
+    if (yellowGlitch && Math.hypot(yellowGlitch.x - yo.x, yellowGlitch.z - yo.z) < DN.ESPACIO_MINIJUEGO) quitarYellowGlitch();
+  }
   let debugN = null, debugSuperada = false;   // la Debug Night que se está jugando (o null) · ¿ya la pasaste? (así sigues a la final)
   function empezarDebug() {
-    enLobby = false; noche = null; fiesta = null; glitch = false; debugN = DN.nuevaDebug();
+    enLobby = false; noche = null; fiesta = null; glitch = false; debugN = DN.nuevaDebug(); debugN.hechos = new Set(); cerrarMinijuego();   // (los minijuegos que ya completaste esta noche)
     cyan = DN.nuevoCyan(350, -30); mostrarPopups(false); prepararAnuncios();
     azul = DN.nuevoAzul(405, 10);
     quitarYellowGlitch(); aturdido = 0;
@@ -3552,10 +3659,12 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (!debugN) return;
     const d = debugN, antes = d.fase;
     updateHumo(dt);
-    DN.tickDebug(d, dt, oculto());
+    const faltan = DN.MINIJUEGOS.length - d.hechos.size;
+    DN.tickDebug(d, dt, oculto(), faltan);
+    updateMinijuego(dt);
     // 💻 Cyan
     if (cyan && !susto && d.fase === 'jugando') {
-      const ev = DN.tickCyan(cyan, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() });
+      const ev = DN.tickCyan(cyan, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego });
       if (ev === 'popups') mostrarPopups(true);
       else if (ev === 'quita-caja') {   // 📦 esperó al lado de tu caja… y te la quitó
         if (escondido) alternarEscondite();
@@ -3569,7 +3678,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     }
     // 💙 Azul
     if (azul && !susto && d.fase === 'jugando') {
-      const ev = DN.tickAzul(azul, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() });
+      const ev = DN.tickAzul(azul, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego });
       const vol = volumenPuerta(Math.hypot(ps.pos.x - azul.x, ps.pos.z - azul.z) * 0.5, false);   // (se oye desde lejos: es RUIDOSÍSIMA)
       if (ev === 'alarma' && amb) amb.alarma(vol);
       else if (ev === 'estrella' && amb) amb.choque(vol);
@@ -3599,7 +3708,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     animarCyan(dt); animarAzul(dt);
     contadorEl.hidden = false;
     document.getElementById('contadorNoche').textContent = 'DEBUG NIGHT';
-    document.getElementById('contadorTexto').textContent = `🕛 ${DN.horaDe(d.reloj)}` + (oculto() && d.fase === 'jugando' ? tr('debug.pausa') : '');
+    document.getElementById('contadorTexto').textContent = `🕛 ${DN.horaDe(d.reloj)} · 🕹️ ${d.hechos.size}/${DN.MINIJUEGOS.length}` + (oculto() && d.fase === 'jugando' ? tr('debug.pausa') : '') + (d.reloj >= DN.FIN && faltan > 0 && d.fase === 'jugando' ? tr('debug.faltan', { n: faltan }) : '');
     if (antes !== 'amanecio' && d.fase === 'amanecio') { cartelEl.textContent = tr('debug.sobreviviste'); cartelEl.hidden = false; }
     if (d.fase === 'amanecio' && d.tiempo >= 5) { debugSuperada = true; debugN = null; cyan = null; azul = null; quitarYellowGlitch(); aturdido = 0; updateAturdido(0); mostrarPopups(false); animarCyan(0); animarAzul(0); empezarFinal(); }   // 🎈 ¡a la fiesta!
   }
@@ -3916,7 +4025,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       if (firstPerson) fpPitch = Math.min(1.3, Math.max(-1.3, fpPitch - camJoy.y * 1.6 * sg * dt));
       else camPitch = Math.min(1.2, Math.max(0.1, camPitch + camJoy.y * 1.2 * sg * dt));
     }
-    const busy = !loginEl.hidden || !!escondido || !!susto || aturdido > 0 || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
+    const busy = !loginEl.hidden || !!escondido || !!susto || aturdido > 0 || !!minijuego || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
     if (busy) fx = fz = 0; // eligiendo usuario (o metido en el armario) no te mueves
     const len = Math.hypot(fx, fz);
     let moving = false;

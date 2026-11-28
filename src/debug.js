@@ -10,12 +10,13 @@ export const FIN = HORAS * SEGUNDOS_POR_HORA;
 // fase: 'jugando' → 'amanecio' (llegaste a las 6 AM). reloj: los segundos que ya pasaron (solo cuentan fuera de la caja)
 export const nuevaDebug = () => ({ fase: 'jugando', reloj: 0, tiempo: 0 });
 
-// Avanza la noche. enCaja: si estás escondido, el reloj no avanza. Devuelve true si justo amaneció
-export function tickDebug(d, dt, enCaja = false) {
+// Avanza la noche. enCaja: si estás escondido, el reloj no avanza. faltan: minijuegos que todavía no completas (aunque
+// el reloj marque las 6 AM, NO amanece hasta que los completes todos: idea de Mathias). Devuelve true si justo amaneció
+export function tickDebug(d, dt, enCaja = false, faltan = 0) {
   d.tiempo += dt;
   if (d.fase !== 'jugando') return false;
   if (!enCaja) d.reloj = Math.min(FIN, d.reloj + dt);
-  if (d.reloj >= FIN) { d.fase = 'amanecio'; d.tiempo = 0; return true; }
+  if (d.reloj >= FIN && faltan <= 0) { d.fase = 'amanecio'; d.tiempo = 0; return true; }
   return false;
 }
 
@@ -103,6 +104,7 @@ const bajar = (c, dt) => { c.volando = false; c.vel = 0; c.y = Math.max(0, c.y -
 // 'quita-caja' (te quitó la caja: ¡popups!), 'popups' (aterrizó enfrente tuyo), 'cerro' (cerraste todos), 'mata', o null
 export function tickCyan(c, dt, j, azar = Math.random) {
   const dist = Math.hypot(j.x - c.x, j.z - c.z);
+  if (c.expulsion) { tickExpulsion(c, dt); return null; }   // 🚀 (estabas jugando un minijuego: sale volando lejos)
   if (c.descanso > 0) c.descanso -= dt;
   // 👾 Glitcheándose: se queda temblando y después aparece lejos de ti (en una calle)
   if (c.glitch > 0) {
@@ -225,6 +227,7 @@ const apuntar = (a, j) => { const dx = j.x - a.x, dz = j.z - a.z, d = Math.hypot
 // 'golpe' (te atropelló: quedas aturdido), 'mata' (era el 3er golpe) o null
 export function tickAzul(a, dt, j, azar = Math.random) {
   a.t += dt;
+  if (a.expulsion) { tickExpulsion(a, dt); return null; }
   const dist = Math.hypot(j.x - a.x, j.z - a.z);
   const teVe = !j.oculto && dist < AZUL.vista && !edificioEn(j.x, j.z) && !cruzaEdificio(a.x, a.z, j.x, j.z);
   if (a.modo === 'pasear') {
@@ -287,4 +290,29 @@ export function tickYellowGlitch(y, dt, j) {
   const paso = Math.min(d, YELLOW_GLITCH.vel * dt);
   y.x += dx / d * paso; y.z += dz / d * paso; y.rot = Math.atan2(dx, dz);
   return null;
+}
+
+// 🖥️ LOS MINIJUEGOS: cada uno está en una computadora vieja, escondida adentro de un edificio
+export const MINIJUEGOS = [{ id: 'yellow', edificio: 'B-08' }];
+export function compuDe(mj) {
+  const e = EDIFICIOS.find(q => q.id === mj.edificio);
+  return { x: (e.x0 + e.x1) / 2 + 4.5, z: e.z0 + 1.2, edificio: e };
+}
+export const CERCA_COMPU = 2.2;   // qué tan cerca tienes que estar para jugar (con E)
+// 🚀 Mientras juegas un minijuego, los dragones te evitan: si se acercan, SALEN VOLANDO lejos (idea de Mathias)
+export const ESPACIO_MINIJUEGO = 7;   // metros: más cerca que esto, sale volando
+export function expulsar(d, j, azar = Math.random) {
+  let p = puntoEnCalle(azar);
+  for (let k = 0; k < 60 && Math.hypot(p.x - j.x, p.z - j.z) < 45; k++) p = puntoEnCalle(Math.random);
+  d.expulsion = { t: 0, x0: d.x, z0: d.z, x1: p.x, z1: p.z };
+  d.modo = 'pasear'; d.objetivo = null; d.vel = 0;
+}
+// Vuela en una curva alta (como si lo lanzaran) hasta el otro lado. Devuelve true mientras sigue volando
+export function tickExpulsion(d, dt) {
+  const e = d.expulsion; e.t += dt;
+  const k = Math.min(1, e.t / 1.6);
+  d.x = e.x0 + (e.x1 - e.x0) * k; d.z = e.z0 + (e.z1 - e.z0) * k; d.y = Math.sin(k * Math.PI) * 22;
+  d.rot = (d.rot || 0) + dt * 12;   // (dando vueltas)
+  if (k >= 1) { d.expulsion = null; d.y = 0; return false; }
+  return true;
 }
