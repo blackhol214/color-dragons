@@ -307,12 +307,12 @@ import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, 
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
 import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones } from './src/dragones.js?v=22';
 import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=42';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=43';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=24';
 import * as F from './src/fiesta.js?v=22';
-import * as DN from './src/debug.js?v=10';
-import * as MJ from './src/minijuegos.js?v=1';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
+import * as DN from './src/debug.js?v=11';
+import * as MJ from './src/minijuegos.js?v=4';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
 import { crearRendererSeguro, navegadorDe, pasosSinGraficos } from './src/graficos.js?v=1';
@@ -3603,12 +3603,64 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (m.abierta && !m.gano) { g.fillStyle = '#f5d94a'; g.fillText('¡LA PUERTA SE ABRIÓ!', 110, 12); }
     if (m.gano) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, MJ.ANCHO, MJ.ALTO); g.fillStyle = '#7cff4f'; g.font = 'bold 16px monospace'; g.fillText('¡NIVEL COMPLETO!', 85, 95); }
   }
+  // 🗑️ Minijuego 2: Azul y los papeles (dibujo de Mathias): fondo blanco, Azul a la izquierda, el cesto a la derecha
+  function dibujarPapeles() {
+    const { m } = minijuego, g = mjG, P = MJ.PAPELES;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, MJ.ANCHO, MJ.ALTO);
+    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(2, 2, MJ.ANCHO - 4, MJ.ALTO - 4);
+    // Azul: una foto de su MODELO 3D de verdad (idea de Mathias), parado a la izquierda
+    if (fotoAzulMJ) { g.save(); g.translate(58, 172); g.rotate(Math.sin(m.t * 2.2) * 0.09); g.drawImage(fotoAzulMJ, -143, -165, 260, 195); g.restore(); }   // (se balancea sobre su rueda, como en un monociclo)
+    // La raya hasta donde puedes llevar el papel
+    g.strokeStyle = '#ccc'; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(P.limite + P.radio, 10); g.lineTo(P.limite + P.radio, P.piso); g.stroke(); g.setLineDash([]);
+    // El cesto: dos paredes gruesas inclinadas y el fondo
+    g.strokeStyle = '#000'; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(...P.cesto.izq[0]); g.lineTo(...P.cesto.izq[1]); g.lineTo(...P.cesto.der[1]); g.lineTo(...P.cesto.der[0]); g.stroke();
+    // Los papeles: bolitas blancas con borde negro (y unas arruguitas)
+    m.papeles.forEach((p, i) => {
+      g.fillStyle = i === m.agarrado ? '#fff7c2' : '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2;
+      g.beginPath(); g.arc(p.x, p.y, P.radio, 0, 7); g.fill(); g.stroke();
+      g.lineWidth = 1; g.beginPath(); g.arc(p.x - 2, p.y + 1, 3, 3.6, 5.6); g.moveTo(p.x + 5, p.y + 3); g.arc(p.x + 2, p.y + 3, 3, 0, 1.4); g.moveTo(p.x - 5, p.y - 3); g.lineTo(p.x - 1, p.y - 5); g.stroke();   // (arruguitas de papel)
+    });
+    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(2, 2, MJ.ANCHO - 4, MJ.ALTO - 4);   // (el borde, al final: así nada lo tapa)
+    g.fillStyle = '#000'; g.font = 'bold 9px monospace'; g.fillText(`papeles ${MJ.enCesto(m)}/${P.cantidad}`, 10, 16);
+    if (m.gano) { g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(0, 0, MJ.ANCHO, MJ.ALTO); g.fillStyle = '#1b3cf5'; g.font = 'bold 16px monospace'; g.fillText('¡TODO A LA BASURA!', 78, 95); }
+  }
+  // 📸 La foto de Azul para el minijuego: se saca la primera vez (con la cámara del álbum secreto), con fondo blanco
+  let fotoAzulMJ = null;
+  function sacarFotoAzul() {
+    if (fotoAzulMJ) return;
+    const k = azulCuerpo, antes = k.mats.map(m => m.opacity);
+    k.mats.forEach(m => { m.opacity = 1; m.transparent = false; });   // (por si estaba camuflado justo ahora)
+    fotoAzulMJ = sacarFoto(g => { const o = k.obj.clone(true); o.visible = true; o.position.set(0, 0, 0); o.rotation.set(0, 0.45, 0); o.traverse(q => { if (q.isSprite) q.visible = false; }); g.add(o); }, 0xffffff, 0xffffff, { enLienzo: true });
+    k.mats.forEach((m, i) => { m.opacity = antes[i]; m.transparent = antes[i] < 1; });
+  }
+  // El cursor sobre la pantallita: agarrar, arrastrar y soltar (con la velocidad del mouse de los últimos instantes)
+  const enLienzo = e => { const r = mjLienzo.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * MJ.ANCHO, y: (e.clientY - r.top) / r.height * MJ.ALTO, t: performance.now() }; };
+  mjLienzo.addEventListener('pointerdown', e => {
+    if (!minijuego || minijuego.tipo !== 'papeles') return;
+    const q = enLienzo(e);
+    if (MJ.agarrarPapel(minijuego.m, q.x, q.y) >= 0) { mjLienzo.setPointerCapture(e.pointerId); minijuego.rastro = [q]; e.preventDefault(); }
+  });
+  mjLienzo.addEventListener('pointermove', e => {
+    if (!minijuego || minijuego.tipo !== 'papeles' || minijuego.m.agarrado < 0) return;
+    const q = enLienzo(e); MJ.arrastrarPapel(minijuego.m, q.x, q.y);
+    minijuego.rastro.push(q); while (minijuego.rastro.length > 2 && q.t - minijuego.rastro[0].t > 90) minijuego.rastro.shift();
+  });
+  const soltar = e => {
+    if (!minijuego || minijuego.tipo !== 'papeles' || minijuego.m.agarrado < 0) return;
+    const r = minijuego.rastro, a = r[0], b = r[r.length - 1], dt = Math.max(0.016, (b.t - a.t) / 1000);
+    MJ.soltarPapel(minijuego.m, (b.x - a.x) / dt, (b.y - a.y) / dt);
+  };
+  mjLienzo.addEventListener('pointerup', soltar); mjLienzo.addEventListener('pointercancel', soltar);
+  mjLienzo.style.touchAction = 'none';   // (en el celular: arrastrar no mueve la página)
   function abrirMinijuego(compu) {
     if (escondido) alternarEscondite();
     enCaja = false; ps.vel.set(0, 0, 0);
-    minijuego = { compu, m: MJ.nuevoMinijuego(), teclas: { izq: false, der: false, saltar: false }, fin: 0 };
-    document.getElementById('minijuegoAyuda').textContent = tr(IS_TOUCH ? 'minijuego.ayudaTouch' : 'minijuego.ayuda');
-    minijuegoEl.querySelector('.tactil').style.display = IS_TOUCH ? 'flex' : 'none';   // (en el celular: botones en la pantalla)
+    const tipo = compu.mj.id;
+    if (tipo === 'papeles') sacarFotoAzul();
+    minijuego = { compu, tipo, m: tipo === 'papeles' ? MJ.nuevoPapeles() : MJ.nuevoMinijuego(), teclas: { izq: false, der: false, saltar: false }, fin: 0, rastro: [] };
+    document.getElementById('minijuegoAyuda').textContent = tr(tipo === 'papeles' ? 'minijuego.ayudaPapeles' : IS_TOUCH ? 'minijuego.ayudaTouch' : 'minijuego.ayuda');
+    minijuegoEl.querySelector('.tactil').style.display = IS_TOUCH && tipo === 'yellow' ? 'flex' : 'none';   // (en el celular: botones en la pantalla)
     minijuegoEl.hidden = false;
     if (document.pointerLockElement) document.exitPointerLock();
   }
@@ -3629,10 +3681,10 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     for (const c of compus) c.pantalla.material.map = c.pantallaTex[debugN && debugN.hechos.has(c.mj.id) ? 1 : 0];
     if (!minijuego) return;
     const mj = minijuego, enPisoAntes = mj.m.enPiso;
-    const ev = MJ.tickMinijuego(mj.m, Math.min(dt, 1 / 30), mj.teclas);
-    if (amb) { if (enPisoAntes && !mj.m.enPiso && mj.m.vy < 0) amb.bip('salto'); if (ev) amb.bip(ev); }
+    const ev = mj.tipo === 'papeles' ? MJ.tickPapeles(mj.m, Math.min(dt, 1 / 30)) : MJ.tickMinijuego(mj.m, Math.min(dt, 1 / 30), mj.teclas);
+    if (amb) { if (mj.tipo === 'yellow' && enPisoAntes && !mj.m.enPiso && mj.m.vy < 0) amb.bip('salto'); if (ev && ev !== 'rebote') amb.bip(ev === 'cesto' ? 'comida' : ev); }
     if (ev === 'gano') { debugN.hechos.add(mj.compu.mj.id); showToast(tr('minijuego.ganaste', { n: debugN.hechos.size, total: DN.MINIJUEGOS.length }), false, 3500); }
-    dibujarMinijuego();
+    if (mj.tipo === 'papeles') dibujarPapeles(); else dibujarMinijuego();
     if (mj.m.gano && (mj.fin += dt) > 1.6) cerrarMinijuego();
     // 🚀 Los dragones que se acercan mientras juegas, salen volando lejos
     const yo = { x: ps.pos.x, z: ps.pos.z };
@@ -3645,7 +3697,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     cyan = DN.nuevoCyan(350, -30); mostrarPopups(false); prepararAnuncios();
     azul = DN.nuevoAzul(405, 10);
     quitarYellowGlitch(); aturdido = 0;
-    luzCielo.intensity = 0.95; luzAmbiente.intensity = 0.3; scene.fog.color.setHex(0x2a1d26); scene.background.setHex(0x2a1d26); scene.fog.far = 95;   // 🌫️ más claro que en el laboratorio (y la niebla rojiza, de humo)
+    luzCielo.intensity = 1.5; luzAmbiente.intensity = 0.6; scene.fog.color.setHex(0x3d2c36); scene.background.setHex(0x3d2c36); scene.fog.far = 140;   // (Mathias: ¡más luz! se veía muy oscuro)   // 🌫️ más claro que en el laboratorio (y la niebla rojiza, de humo)
     for (const c of cuerposDragon.values()) c.obj.visible = false;
     for (const m of mallasObjetos) scene.remove(m);
     mallasObjetos = []; apagon(false); introEl.hidden = true; cartelEl.hidden = true; escapasteEl.hidden = true;

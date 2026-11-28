@@ -293,7 +293,7 @@ export function tickYellowGlitch(y, dt, j) {
 }
 
 // 🖥️ LOS MINIJUEGOS: cada uno está en una computadora vieja, escondida adentro de un edificio
-export const MINIJUEGOS = [{ id: 'yellow', edificio: 'B-08' }];
+export const MINIJUEGOS = [{ id: 'yellow', edificio: 'B-08' }, { id: 'papeles', edificio: 'B-15' }];   // (el B-15 lo eligió Mathias)
 export function compuDe(mj) {
   const e = EDIFICIOS.find(q => q.id === mj.edificio);
   return { x: (e.x0 + e.x1) / 2 + 4.5, z: e.z0 + 1.2, edificio: e };
