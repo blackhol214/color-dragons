@@ -315,3 +315,42 @@ describe('🕹️ los minijuegos en la fábrica', () => {
     expect(Math.hypot(a.x - yo.x, a.z - yo.z)).toBeGreaterThan(ESPACIO_MINIJUEGO * 3);
   });
 });
+
+import { PORTAL, nuevo40, nuevo04, tick40, tick04, salidaPortal } from '../src/debug.js';
+describe('🌀 40 y 04, los fantasmas-portal (diseño de Mathias)', () => {
+  const quieto = () => 0.5;
+  it('04 es más lento que tú (se puede escapar corriendo)', () => expect(PORTAL.flota04).toBeLessThan(12));
+  it('40 se va a flotar al lado de otro dragón', () => {
+    const d = nuevo40(300, -100), cyanEn = { x: 380, z: 10 };
+    for (let i = 0; i < 600; i++) tick40(d, 0.05, [cyanEn]);
+    expect(Math.hypot(d.x - cyanEn.x, d.z - cyanEn.z)).toBeLessThan(PORTAL.junto + 0.5);
+  });
+  it('cada rato, 40 se cambia de dragón (a veces Cyan, a veces Azul)', () => {
+    const d = nuevo40(350, 0), cyanEn = { x: 300, z: 10 }, azulEn = { x: 400, z: 10 };
+    for (let i = 0; i < 300; i++) tick40(d, 0.05, [cyanEn, azulEn]);
+    const primero = Math.hypot(d.x - cyanEn.x, d.z - cyanEn.z) < 5 ? 'cyan' : 'azul';
+    for (let i = 0; i < (PORTAL.cambia + 15) * 20; i++) tick40(d, 0.05, [cyanEn, azulEn]);
+    const despues = Math.hypot(d.x - cyanEn.x, d.z - cyanEn.z) < 5 ? 'cyan' : 'azul';
+    expect(despues).not.toBe(primero);
+  });
+  it('si 04 te alcanza, te mete al portal y sales por 40 (al lado de otro dragón)', () => {
+    const c = nuevo04(350, 0), d40 = { x: 300, z: 10 };
+    let r = null; for (let i = 0; i < 200 && !r; i++) r = tick04(c, 0.05, { x: 350, z: 12, oculto: false }, d40, quieto);
+    expect(r.ev).toBe('portal');
+    expect(r.destino).toEqual({ x: 300, z: 10 });
+    expect(c.descanso).toBeGreaterThan(0);
+  });
+  it('si estás en tu caja, 04 no te ve', () => {
+    const c = nuevo04(350, 10), d40 = { x: 300, z: 10 };
+    for (let i = 0; i < 100; i++) expect(tick04(c, 0.05, { x: 350, z: 12, oculto: true }, d40, quieto)).toBe(null);
+  });
+  it('si corres, 04 no te alcanza', () => {
+    const c = nuevo04(350, 0), d40 = { x: 300, z: 10 }, yo = { x: 350, z: 8, oculto: false };
+    for (let i = 0; i < 100; i++) { yo.x += 12 * 0.05; expect(tick04(c, 0.05, yo, d40, quieto)).toBe(null); }
+  });
+  it('si 40 está metido en un edificio, sales por la puerta (no adentro de una pared)', () => {
+    const e = EDIFICIOS.find(q => !q.central), adentro = { x: (e.x0 + e.x1) / 2, z: (e.z0 + e.z1) / 2 };
+    const s = salidaPortal(adentro);
+    expect(edificioEn(s.x, s.z)).toBe(null);
+  });
+});

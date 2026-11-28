@@ -291,7 +291,7 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       if (!abre) { tono(g, t + 0.2, { onda: 'triangle', frecs: [180, 120], dur: 0.15, vol: 0.5, ataque: 0.002 }); tono(g, t + 0.2, { onda: 'square', frecs: [620], dur: 0.05, vol: 0.08, ataque: 0.001 }); }
       setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 1200);
     },
-    // 🕹️ Sonidos de 8 bits del minijuego: 'salto' (bup que sube), 'comida' (dos notitas), 'puerta' (acorde), 'gano' (fanfarria)
+    // 🕹️ Sonidos cortitos: 'salto' (bup que sube), 'comida' (dos notitas), 'puerta' (acorde), 'gano' (fanfarria), 'portal' (el de 04)
     bip(tipo) {
       if (ctx.state !== 'running') return;
       const t = ahora() + 0.005, sq = (f, d, at = 0, v = 0.12) => tono(busEfectos, t + at, { onda: 'square', frecs: f, dur: d, vol: v, ataque: 0.003 });
@@ -299,6 +299,7 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       else if (tipo === 'comida') { sq([988], 0.07); sq([1319], 0.12, 0.07); }
       else if (tipo === 'puerta') { sq([523], 0.15); sq([659], 0.15, 0.1); sq([784], 0.25, 0.2); }
       else if (tipo === 'gano') [523, 659, 784, 1047, 784, 1047].forEach((f, i) => sq([f], 0.14, i * 0.11, 0.14));
+      else if (tipo === 'portal') { sq([1400, 90], 0.6, 0, 0.16); soplo(busEfectos, t, { buf: blancoBuf, tipo: 'bandpass', frecs: [3000, 200], q: 3, dur: 0.6, vol: 0.3, ataque: 0.01 }); }   // 🌀 ¡FWOOOM! (el portal de 04)
     },
     // 🚨 La alarma de Azul cuando te ve: RUIDOSÍSIMA (dos tonos que se alternan, como sirena) durante 1 segundo
     alarma(vol = 1) {

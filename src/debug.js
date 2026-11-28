@@ -292,6 +292,64 @@ export function tickYellowGlitch(y, dt, j) {
   return null;
 }
 
+// 🌀 40 Y 04 (dragón beta #3, diseño de Mathias: "404", como el error de internet). Son dos fantasmas-portal que flotan
+// y atraviesan paredes:
+//   ⚫ 40 (negro, con una sonrisa llena de colmillos) se va a molestar lejos: siempre flota al lado de OTRO dragón (Cyan o Azul)
+//   🟣 04 (magenta, con orejas puntiagudas) te persigue (es lento: puedes escapar corriendo, y la caja te esconde).
+//      Si te atrapa, te mete en su portal… ¡y sales por 40, justo al lado de otro dragón!
+export const PORTAL = {
+  flota40: 7, flota04: 6.5,   // m/s (tú corres a 12)
+  vista04: 22,                // hasta dónde te ve 04
+  alcance04: 1.4,             // qué tan cerca tiene que llegar 04 para meterte en el portal
+  junto: 3.5,                 // a qué distancia de su dragón flota 40
+  cambia: 20,                 // cada cuántos segundos 40 se va con otro dragón
+  descanso: 8,                // después de usar el portal, 04 descansa
+};
+export const nuevo40 = (x = 300, z = -100) => ({ x, z, y: 0, rot: 0, t: 0, cual: 0 });
+export const nuevo04 = (x = 400, z = -100) => ({ x, z, y: 0, rot: 0, modo: 'pasear', objetivo: null, descanso: 0, vel: 0 });
+const flotarHacia = (d, x, z, vel, dt) => {
+  const dx = x - d.x, dz = z - d.z, dist = Math.hypot(dx, dz);
+  if (dist < 0.05) { d.vel = 0; return dist; }
+  const paso = Math.min(dist, vel * dt); d.x += dx / dist * paso; d.z += dz / dist * paso; d.rot = Math.atan2(dx, dz); d.vel = paso / dt;
+  return dist;
+};
+// ⚫ 40: flota al lado de uno de los otros dragones (dragones: [{ x, z }, ...]); cada tanto cambia de dragón
+export function tick40(d, dt, dragones) {
+  if (d.expulsion) { tickExpulsion(d, dt); return; }
+  d.t += dt;
+  if (d.t >= PORTAL.cambia) { d.t = 0; d.cual++; }
+  const otro = dragones.length ? dragones[d.cual % dragones.length] : null;
+  if (!otro) return;
+  flotarHacia(d, otro.x + PORTAL.junto, otro.z, PORTAL.flota40, dt);   // (a un costado)
+}
+// ¿Dónde sales si te mete en el portal? Por 40. (Si 40 está adentro de las paredes de un edificio, sales por la puerta de ese edificio)
+export function salidaPortal(d40) {
+  const e = edificioEn(d40.x, d40.z);
+  if (!e) return { x: d40.x, z: d40.z };
+  const p = puertaDe(e); return { x: p.x, z: p.z + 1.5 };
+}
+// 🟣 04: te persigue flotando; si te alcanza devuelve { ev: 'portal', destino } (sales por 40). Si no, null
+export function tick04(c, dt, j, d40, azar = Math.random) {
+  if (c.expulsion) { tickExpulsion(c, dt); return null; }
+  if (c.descanso > 0) c.descanso -= dt;
+  const dist = Math.hypot(j.x - c.x, j.z - c.z);
+  const mismo = edificioEn(c.x, c.z) === edificioEn(j.x, j.z);
+  const teVe = !j.oculto && c.descanso <= 0 && dist < PORTAL.vista04 && (mismo || !cruzaEdificio(c.x, c.z, j.x, j.z));
+  if (teVe) c.modo = 'perseguir';
+  else if (c.modo === 'perseguir' && (j.oculto || c.descanso > 0 || dist > PORTAL.vista04 * 1.3)) { c.modo = 'pasear'; c.objetivo = null; }
+  if (c.modo === 'perseguir') {
+    if (dist < PORTAL.alcance04) {   // 🌀 ¡te metió en el portal!
+      c.modo = 'pasear'; c.descanso = PORTAL.descanso; c.objetivo = null; c.vel = 0;
+      return { ev: 'portal', destino: salidaPortal(d40) };
+    }
+    flotarHacia(c, j.x, j.z, PORTAL.flota04, dt);   // (los fantasmas atraviesan paredes)
+    return null;
+  }
+  if (!c.objetivo || Math.hypot(c.objetivo.x - c.x, c.objetivo.z - c.z) < 1) c.objetivo = puntoEnCalle(azar);
+  flotarHacia(c, c.objetivo.x, c.objetivo.z, PORTAL.flota04 * 0.6, dt);
+  return null;
+}
+
 // 🖥️ LOS MINIJUEGOS: cada uno está en una computadora vieja, escondida adentro de un edificio
 export const MINIJUEGOS = [{ id: 'yellow', edificio: 'B-08' }, { id: 'papeles', edificio: 'B-15' }];   // (el B-15 lo eligió Mathias)
 export function compuDe(mj) {
