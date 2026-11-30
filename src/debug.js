@@ -350,6 +350,58 @@ export function tick04(c, dt, j, d40, azar = Math.random) {
   return null;
 }
 
+// 🩷 ROSA (dragón beta #4, cuaderno de Mathias: "pink / tangle u"): un monstruo de BABA con un brazo pegajoso larguísimo.
+// Se arrastra lento (dejando baba) y TE BUSCA: aunque no te vea, siempre va hacia lugares cerca de donde andas. Si te ve, te
+// persigue; y si llega a tu lado, te ENREDA con su brazo y te come (no hay escape). Tu caja te esconde de ella.
+// Como es baba, entra a los edificios (por la puerta)
+export const ROSA = {
+  arrastra: 3.6,   // m/s persiguiéndote (tú corres a 12: lenta)
+  busca: 2.4,      // m/s buscándote
+  vista: 18,       // hasta dónde te ve
+  alcance: 2.2,    // a esta distancia te enreda con el brazo
+  olfato: 22,      // buscando, va a lugares a menos de esto de ti
+};
+export const nuevaRosa = (x = 285, z = 10) => ({ x, z, y: 0, rot: 0, modo: 'buscar', objetivo: null, vel: 0, trabado: 0 });
+// Un lugar de la calle cerca de ti (para "buscarte")
+function lugarCercaDe(j, azar) {
+  for (let k = 0; k < 60; k++) { const p = puntoEnCalle(azar); if (Math.hypot(p.x - j.x, p.z - j.z) < ROSA.olfato) return p; }
+  return { x: j.x, z: j.z };
+}
+// Cada cuadro. Devuelve 'enreda' (te atrapó: te come) o null
+export function tickRosa(r, dt, j, azar = Math.random) {
+  if (r.expulsion) { tickExpulsion(r, dt); return null; }
+  const dist = Math.hypot(j.x - r.x, j.z - r.z);
+  const mismo = edificioEn(r.x, r.z) === edificioEn(j.x, j.z);
+  const teVe = !j.oculto && dist < ROSA.vista && (mismo || !cruzaEdificio(r.x, r.z, j.x, j.z));
+  if (teVe) r.modo = 'perseguir';
+  else if (r.modo === 'perseguir') { r.modo = 'buscar'; r.objetivo = null; }
+  if (r.modo === 'perseguir') {
+    if (dist < ROSA.alcance) { r.vel = 0; return 'enreda'; }   // 🫴 ¡te enredó! (esta línea la escribió Mathias)
+    mover(r, dt, j.x, j.z, ROSA.arrastra, false);
+    return null;
+  }
+  // 🔍 Buscando: va a lugares cerca de ti (aunque no te vea)
+  if (!r.objetivo || Math.hypot(r.objetivo.x - r.x, r.objetivo.z - r.z) < 1) { r.objetivo = lugarCercaDe(j, azar); r.via = null; }
+  const v = rumbo(r, r.objetivo, azar);
+  mover(r, dt, v.x, v.z, ROSA.busca, false);
+  if (!r.objetivo) r.via = null;   // (mover la dejó sin objetivo: chocó)
+  return null;
+}
+// 🧭 Para caminar por las calles: si un edificio tapa el camino derecho a la meta, primero va a un punto intermedio de la calle
+// (al que sí llega derecho) que la deje más cerca de la meta. Así da la vuelta a los edificios
+function rumbo(r, meta, azar) {
+  if (!cruzaEdificio(r.x, r.z, meta.x, meta.z)) { r.via = null; return meta; }
+  if (r.via && Math.hypot(r.via.x - r.x, r.via.z - r.z) > 1 && !cruzaEdificio(r.x, r.z, r.via.x, r.via.z)) return r.via;
+  let mejor = null, mejorD = Infinity;
+  for (let k = 0; k < 40; k++) {
+    const p = puntoEnCalle(azar); if (Math.hypot(p.x - r.x, p.z - r.z) < 3 || cruzaEdificio(r.x, r.z, p.x, p.z)) continue;
+    const d = Math.hypot(p.x - meta.x, p.z - meta.z); if (d < mejorD) { mejor = p; mejorD = d; }
+  }
+  r.via = mejor && mejorD < Math.hypot(r.x - meta.x, r.z - meta.z) + 6 ? mejor : null;
+  if (!r.via) r.objetivo = null;   // (no encontró por dónde: probará otro lugar)
+  return r.via || { x: r.x, z: r.z };
+}
+
 // 🖥️ LOS MINIJUEGOS: cada uno está en una computadora vieja, escondida adentro de un edificio
 export const MINIJUEGOS = [{ id: 'yellow', edificio: 'B-08' }, { id: 'papeles', edificio: 'B-15' }];   // (el B-15 lo eligió Mathias)
 export function compuDe(mj) {

@@ -354,3 +354,38 @@ describe('🌀 40 y 04, los fantasmas-portal (diseño de Mathias)', () => {
     expect(edificioEn(s.x, s.z)).toBe(null);
   });
 });
+
+import { ROSA, nuevaRosa, tickRosa } from '../src/debug.js';
+describe('🩷 Rosa, el monstruo de baba (diseño de Mathias)', () => {
+  const quieto = () => 0.5;
+  it('es lenta (se puede escapar corriendo)', () => { expect(ROSA.arrastra).toBeLessThan(12); expect(ROSA.busca).toBeLessThan(ROSA.arrastra); });
+  it('si te ve, te persigue; y si llega a tu lado te enreda', () => {
+    const r = nuevaRosa(350, 4);
+    let ev = null; for (let i = 0; i < 200 && !ev; i++) ev = tickRosa(r, 0.05, { x: 350, z: 12, oculto: false }, quieto);
+    expect(ev).toBe('enreda');
+    expect(Math.hypot(r.x - 350, r.z - 12)).toBeLessThan(ROSA.alcance);
+  });
+  it('si estás en tu caja, no te enreda', () => {
+    const r = nuevaRosa(350, 11);
+    for (let i = 0; i < 200; i++) expect(tickRosa(r, 0.05, { x: 350, z: 12, oculto: true }, quieto)).toBe(null);
+  });
+  it('aunque no te vea, te BUSCA: se va acercando a donde andas', () => {
+    let semilla = 5; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+    const r = nuevaRosa(276, -106), yo = { x: 400, z: 10, oculto: true };   // (en la esquina de arriba a la izquierda, en la calle)
+    const antes = Math.hypot(r.x - yo.x, r.z - yo.z);
+    for (let i = 0; i < 20 * 180; i++) tickRosa(r, 0.05, yo, azar);   // (3 minutos: es lenta y tiene que dar la vuelta a los edificios)
+    expect(antes).toBeGreaterThan(150);
+    expect(Math.hypot(r.x - yo.x, r.z - yo.z)).toBeLessThan(ROSA.olfato + 8);   // llegó a buscarte cerca
+  });
+  it('arrastrándose no atraviesa las paredes de los edificios', () => {
+    let semilla = 9; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+    const r = nuevaRosa(350, 14), yo = { x: 320, z: -60, oculto: true };
+    let afuera = !edificioEn(r.x, r.z);
+    for (let i = 0; i < 20 * 120; i++) {
+      const antes = { x: r.x, z: r.z }, e0 = edificioEn(r.x, r.z);
+      tickRosa(r, 0.05, yo, azar);
+      const e1 = edificioEn(r.x, r.z);
+      if (e1 && e1 !== e0) { const p = puertaDe(e1); expect(Math.abs(antes.x - p.x), 'entró sin pasar por la puerta').toBeLessThan(2.5); }
+    }
+  });
+});

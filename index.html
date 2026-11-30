@@ -316,7 +316,7 @@ import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=24';
 import * as F from './src/fiesta.js?v=22';
-import * as DN from './src/debug.js?v=12';
+import * as DN from './src/debug.js?v=13';
 import * as MJ from './src/minijuegos.js?v=4';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
@@ -1383,7 +1383,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function usarE() { if (fantasma) return; const u = queUsar(); if (u) u.hacer(); }
   usarBtn.addEventListener('click', e => { usarE(); e.currentTarget.blur(); });
   // 🔧 Para probar: con ?debug en el link, la consola puede ver y mover al jugador (window.cd)
-  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
+  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
   // La caja puesta: las solapas se cierran, y al caminar se bambolea un poquito
   function moverCaja(caja, puesta, caminando, dt, t) {
     caja.obj.visible = puesta;
@@ -1919,7 +1919,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function updateSusto(dt) {
     if (!susto) return;
     susto.t += dt;
-    if ((susto.id === 'cyan' || susto.id === 'azul') && susto.t > 1.3) { terminarSusto(); lobbyGlitch(); return; }   // 👾 los dragones beta: sin pagar, directo al lobby glitcheado   // 💻 Cyan: sin pagar, directo al lobby glitcheado
+    if (['cyan', 'azul', 'rosa'].includes(susto.id)) { if (susto.t > (susto.id === 'rosa' ? 2 : 1.3)) { terminarSusto(); lobbyGlitch(); } return; }   // 👾 los dragones beta: sin pagar, directo al lobby glitcheado   // 👾 los dragones beta: sin pagar, directo al lobby glitcheado   // 💻 Cyan: sin pagar, directo al lobby glitcheado
     if (susto.fase === 'susto' && susto.t > 1.3) {
       susto.fase = 'elegir';
       document.getElementById('perdisteTexto').textContent = tr('perdiste.texto', { nombre: susto.nombre, monedas: cuenta.monedas });
@@ -1962,6 +1962,15 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       const lanza = k(0.72, 0.82); o.position.x += fx * 0.5 * lanza; o.position.z += fz * 0.5 * lanza;
       mira = enMundo(c.cabeza); dist = 2.1;
       tiembla = t > 0.78 && t < 1.2 ? 0.16 : 0.02; negro = 0.85 * k(1, 1.2);
+    } else if (id === 'rosa') {
+      // 🩷 Rosa: su brazo pegajoso se estira hasta ti y te ENREDA dando vueltas… y después te jala hacia su boca
+      const yo = new THREE.Vector3(ps.pos.x, ps.pos.y, ps.pos.z);
+      const jala = k(1.0, 1.6);
+      yo.lerp(o.position, jala * 0.75);
+      brazoRosa(yo, Math.min(1, t / 0.9));
+      mira = enMundo(c.cara);
+      cam = new THREE.Vector3(yo.x - fx * 0.2, yo.y + 1.7, yo.z - fz * 0.2).lerp(mira, jala * 0.5);
+      tiembla = t > 0.9 ? 0.15 : 0.04; negro = k(1.6, 1.95);
     } else if (id === 'azul') {
       // 💙 Azul: la cámara queda quieta y él viene a toda velocidad en su monociclo, con la sirena prendida… ¡PUM!
       c.sirenaMat.color.setHex(Math.floor(t * 10) % 2 ? 0xff2020 : 0x551111);
@@ -2589,6 +2598,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     cyan = null; mostrarPopups(false); cyanCuerpo.obj.visible = false;
     azul = null; azulCuerpo.obj.visible = false;
     cuarenta = ceroCuatro = null; cuarentaCuerpo.obj.visible = ceroCuatroCuerpo.obj.visible = false;
+    rosa = null; animarRosa(0);
     quitarYellowGlitch(); aturdido = 0; updateAturdido(0);
     cerrarMinijuego();
     for (const c of cuerposDragon.values()) c.obj.visible = false;
@@ -3546,6 +3556,75 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (amb) amb.bip('portal');
     showToast(tr('debug.portal'), true, 3500);
   }
+  // 🩷 ROSA (cuaderno de Mathias): un monstruo de BABA rosada, brillante y chueco (un ojo grande y uno chiquito), con UN brazo
+  // pegajoso larguísimo que se mueve como tentáculo. Cuando te alcanza, el brazo te ENREDA y te come. Deja un camino de baba
+  const rosaCuerpo = (() => {
+    const obj = new THREE.Group(); obj.visible = false; scene.add(obj);
+    const cuerpo = new THREE.Group(); obj.add(cuerpo);
+    // Forma de BLOB (idea de Mathias): una gota grande de gelatina rosada, lisa y redondita, semitransparente (adentro se ve un
+    // corazón más oscuro). Con su cara al frente y el brazo pegajoso larguísimo de un lado
+    const baba = new THREE.MeshPhongMaterial({ color: 0xff78b8, shininess: 60, specular: 0x886677, transparent: true, opacity: 0.8, depthWrite: false });
+    const perfil = [[0, 0], [1.3, 0.04], [1.5, 0.32], [1.48, 0.8], [1.3, 1.3], [0.98, 1.78], [0.55, 2.1], [0, 2.22]].map(([r, y]) => new THREE.Vector2(r, y));
+    const gota = new THREE.Mesh(new THREE.LatheGeometry(perfil, 32), baba); cuerpo.add(gota);   // (como un tornero: se gira el perfil y sale la gota)
+    for (const [x, y, z, r] of [[-0.6, 0.5, 0.3, 0.12], [0.5, 1.4, 0.4, 0.09], [-0.2, 1.75, -0.3, 0.1], [0.75, 0.6, -0.5, 0.14]]) { const bu = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd6ec, transparent: true, opacity: 0.6 })); bu.position.set(x, y, z); cuerpo.add(bu); }   // burbujitas atrapadas en la gelatina
+    const corazon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshLambertMaterial({ color: 0xb8326f })); corazon.scale.set(1, 0.85, 1); corazon.position.set(0.15, 0.85, -0.2); cuerpo.add(corazon);   // el "corazón" de la gelatina
+    const ojoMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), negro = new THREE.MeshBasicMaterial({ color: 0x14000a });
+    // 😱 La cara como la pintura "El Grito" (idea de Mathias): dos ojos huecos, oscuros y alargados (un poquito disparejos)
+    // y una boca larga y ovalada, como gritando
+    for (const [x, y, w, h, rz] of [[-0.36, 1.55, 0.15, 0.27, 0.15], [0.32, 1.58, 0.13, 0.24, -0.12]]) {
+      const o = new THREE.Mesh(new THREE.CircleGeometry(1, 20), negro); o.scale.set(w, h, 1); o.rotation.set(-0.22, x * 0.35, rz); o.position.set(x, y, 1.2 - Math.abs(x) * 0.2); cuerpo.add(o);
+    }
+    const boca = new THREE.Mesh(new THREE.CircleGeometry(1, 24), negro); boca.scale.set(0.2, 0.36, 1); boca.position.set(-0.02, 1.02, 1.42); boca.rotation.x = -0.3; cuerpo.add(boca);   // la boca larga del grito
+    // el brazo pegajoso: un tubo que se rehace cada cuadro (para que se mueva como tentáculo)
+    const brazo = new THREE.Mesh(new THREE.BufferGeometry(), baba); scene.add(brazo); brazo.visible = false;
+    return { obj, cuerpo, brazo, cara: boca, baba };
+  })();
+  const _hombroRosa = new THREE.Vector3(), _v3 = new THREE.Vector3();
+  // Rehace el brazo. enreda: null (se mueve solo, haciendo un rulo como en el dibujo) o un punto (lo enreda con vueltas)
+  function brazoRosa(enreda, cuanto = 1) {
+    const k = rosaCuerpo;
+    k.obj.updateMatrixWorld(true);
+    _hombroRosa.set(1.35, 1.0, 0.1).applyMatrix4(k.obj.matrixWorld);
+    const pts = [_hombroRosa.clone()];
+    if (!enreda) {
+      for (let i = 1; i <= 10; i++) {   // un rulo que sube y cuelga, moviéndose
+        const f = i / 10, a = f * Math.PI * 1.6 + Math.sin(t * 1.5) * 0.4;
+        _v3.set(1.35 + f * 1.8 + Math.sin(a) * 0.5, 1.0 + Math.sin(f * Math.PI) * 1.2 - f * 1.0 + Math.cos(a) * 0.4, 0.1 + Math.sin(t * 2 + f * 4) * 0.3).applyMatrix4(k.obj.matrixWorld);   // (larguísimo: hace un rulo y llega al piso)
+        pts.push(_v3.clone());
+      }
+    } else {   // se estira hasta ti y te da vueltas, como cinturón
+      pts.push(new THREE.Vector3((_hombroRosa.x + enreda.x) / 2, Math.max(_hombroRosa.y, enreda.y) + 0.6, (_hombroRosa.z + enreda.z) / 2));
+      const n = Math.max(2, Math.round(18 * cuanto)), a0 = Math.atan2(_hombroRosa.z - enreda.z, _hombroRosa.x - enreda.x);
+      for (let i = 0; i <= n; i++) { const a = a0 + (i / 18) * Math.PI * 5, y = enreda.y + 0.4 + (i / 18) * 1.2; pts.push(new THREE.Vector3(enreda.x + Math.cos(a) * 0.62, y, enreda.z + Math.sin(a) * 0.62)); }
+    }
+    k.brazo.geometry.dispose();
+    k.brazo.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), enreda ? 60 : 24, 0.16, 7);
+    k.brazo.visible = true;
+  }
+  // 🫧 El camino de baba: charquitos rosados en el piso que se van secando
+  const charcosBaba = [];
+  const matCharcoBaba = new THREE.MeshBasicMaterial({ color: 0xff7fc4, transparent: true, opacity: 0.5, depthWrite: false });
+  let rosa = null, ultimoCharco = null;
+  function animarRosa(dt) {
+    const r = rosa, k = rosaCuerpo;
+    k.obj.visible = !!r;
+    if (!r) { k.brazo.visible = false; for (const c of charcosBaba) c.m.visible = false; return; }
+    k.obj.position.set(r.x, r.y || 0, r.z);
+    k.obj.rotation.y = acercarAngulo(k.obj.rotation.y, r.rot, Math.min(1, dt * 4));
+    // 🍮 tiembla como GELATINA: se aplasta y se estira, y se bambolea de lado a lado (más fuerte cuando se mueve)
+    const fuerza = r.vel > 0.1 ? 0.11 : 0.05, late = Math.sin(t * 7) * fuerza;
+    k.cuerpo.scale.set(1 + late, 1 - late * 1.2, 1 + late);
+    k.cuerpo.rotation.z = Math.sin(t * 4.3) * fuerza * 0.6; k.cuerpo.rotation.x = Math.sin(t * 3.1 + 1) * fuerza * 0.4;
+    if (!susto || susto.id !== 'rosa') brazoRosa(null);
+    // la baba que va dejando
+    if (!ultimoCharco || Math.hypot(r.x - ultimoCharco.x, r.z - ultimoCharco.z) > 0.8) {
+      let c = charcosBaba.find(q => !q.m.visible);
+      if (!c && charcosBaba.length < 90) { c = { m: new THREE.Mesh(new THREE.CircleGeometry(0.6, 14), matCharcoBaba.clone()) }; c.m.rotation.x = -Math.PI / 2; scene.add(c.m); charcosBaba.push(c); }
+      if (c) { c.m.position.set(r.x + (Math.random() - 0.5) * 0.3, 0.03, r.z + (Math.random() - 0.5) * 0.3); c.m.scale.setScalar(0.8 + Math.random() * 0.5); c.m.visible = true; c.vida = 25; }
+      ultimoCharco = { x: r.x, z: r.z };
+    }
+    for (const c of charcosBaba) if (c.m.visible) { c.vida -= dt; c.m.material.opacity = 0.5 * Math.min(1, c.vida / 8); if (c.vida <= 0) c.m.visible = false; }
+  }
   // 🪟 Los popups en TU pantalla (cuando Cyan te alcanza). Cierras uno haciéndole clic en la ✕… y salen más
   const popupsCaja = document.getElementById('popupsCyan');
   let popupsCreados = 0;
@@ -3749,7 +3828,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (mj.m.gano && (mj.fin += dt) > 1.6) cerrarMinijuego();
     // 🚀 Los dragones que se acercan mientras juegas, salen volando lejos
     const yo = { x: ps.pos.x, z: ps.pos.z };
-    for (const d of [cyan, azul, ceroCuatro]) if (d && !d.expulsion && Math.hypot(d.x - yo.x, d.z - yo.z) < DN.ESPACIO_MINIJUEGO) DN.expulsar(d, yo);
+    for (const d of [cyan, azul, ceroCuatro, rosa]) if (d && !d.expulsion && Math.hypot(d.x - yo.x, d.z - yo.z) < DN.ESPACIO_MINIJUEGO) DN.expulsar(d, yo);
     if (yellowGlitch && Math.hypot(yellowGlitch.x - yo.x, yellowGlitch.z - yo.z) < DN.ESPACIO_MINIJUEGO) quitarYellowGlitch();
   }
   let debugN = null, debugSuperada = false;   // la Debug Night que se está jugando (o null) · ¿ya la pasaste? (así sigues a la final)
@@ -3758,6 +3837,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     cyan = DN.nuevoCyan(350, -30); mostrarPopups(false); prepararAnuncios();
     azul = DN.nuevoAzul(405, 10);
     cuarenta = DN.nuevo40(300, -100); ceroCuatro = DN.nuevo04(415, -100);
+    rosa = DN.nuevaRosa(285, 12); ultimoCharco = null;
     quitarYellowGlitch(); aturdido = 0;
     luzCielo.intensity = 1.5; luzAmbiente.intensity = 0.6; scene.fog.color.setHex(0x3d2c36); scene.background.setHex(0x3d2c36); scene.fog.far = 140;   // (Mathias: ¡más luz! se veía muy oscuro)   // 🌫️ más claro que en el laboratorio (y la niebla rojiza, de humo)
     for (const c of cuerposDragon.values()) c.obj.visible = false;
@@ -3825,13 +3905,19 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       if (r && r.ev === 'portal') meterEnPortal(r.destino);
     }
     animarFantasma(cuarenta, cuarentaCuerpo, dt, 0); animarFantasma(ceroCuatro, ceroCuatroCuerpo, dt, 1.7);
+    // 🩷 Rosa
+    if (rosa && !susto && d.fase === 'jugando' && DN.tickRosa(rosa, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego }) === 'enreda') {
+      mostrarPopups(false); aturdido = 0;
+      asustar(rosaCuerpo, 'rosa', 'Rosa', () => {}, () => {});
+    }
+    animarRosa(dt);
     animarYellowGlitch(dt); updateAturdido(dt);
     animarCyan(dt); animarAzul(dt);
     contadorEl.hidden = false;
     document.getElementById('contadorNoche').textContent = 'DEBUG NIGHT';
     document.getElementById('contadorTexto').textContent = `🕛 ${DN.horaDe(d.reloj)} · 🕹️ ${d.hechos.size}/${DN.MINIJUEGOS.length}` + (oculto() && d.fase === 'jugando' ? tr('debug.pausa') : '') + (d.reloj >= DN.FIN && faltan > 0 && d.fase === 'jugando' ? tr('debug.faltan', { n: faltan }) : '');
     if (antes !== 'amanecio' && d.fase === 'amanecio') { cartelEl.textContent = tr('debug.sobreviviste'); cartelEl.hidden = false; }
-    if (d.fase === 'amanecio' && d.tiempo >= 5) { debugSuperada = true; debugN = null; cyan = null; azul = null; cuarenta = ceroCuatro = null; animarFantasma(null, cuarentaCuerpo, 0, 0); animarFantasma(null, ceroCuatroCuerpo, 0, 0); quitarYellowGlitch(); aturdido = 0; updateAturdido(0); mostrarPopups(false); animarCyan(0); animarAzul(0); empezarFinal(); }   // 🎈 ¡a la fiesta!
+    if (d.fase === 'amanecio' && d.tiempo >= 5) { debugSuperada = true; debugN = null; cyan = null; azul = null; cuarenta = ceroCuatro = null; rosa = null; animarRosa(0); animarFantasma(null, cuarentaCuerpo, 0, 0); animarFantasma(null, ceroCuatroCuerpo, 0, 0); quitarYellowGlitch(); aturdido = 0; updateAturdido(0); mostrarPopups(false); animarCyan(0); animarAzul(0); empezarFinal(); }   // 🎈 ¡a la fiesta!
   }
   // La rampa: escalones que suben hacia el norte hasta el descanso (a 3 m)
   (() => {
