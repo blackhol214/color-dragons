@@ -338,7 +338,7 @@ import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, 
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
 import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones, PUERTAS_AUTO } from './src/dragones.js?v=23';
 import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=45';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=46';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=25';
 import * as F from './src/fiesta.js?v=22';
@@ -1497,7 +1497,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     loadedLocal = loaded;
     ps.pos.set(spawn.x, spawn.y, spawn.z); ps.vel.set(0, 0, 0); camYaw = Math.PI;   // 🌞 siempre empiezas en el Spawn
     showToast(tr(loaded ? 'toast.holaDeNuevo' : 'toast.bienvenido', { nombre: name }));
-    guiaSaludo = tr('guia.saludo', { nombre: name }); guiaMostrar(true);   // al empezar, el cubito aparece a tu lado (el diálogo se abre con ENTER)
+    guiaSaludo = tr('guia.saludo', { nombre: name }); guiaDialogo(true);   // al empezar, el bot guía aparece a tu lado y te saluda (Mathias)
     conectarRed(name);
     // 🏠 Empiezas en el lobby (para probar: ?noche=3 te lleva directo a esa noche; ?noche=6, a la final)
     if (!ONLINE && pidioNoche >= 1 && pidioNoche <= NOCHE_FINAL) empezarDesdeLobby(pidioNoche); else irAlLobby();
@@ -1551,8 +1551,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     try { localStorage.setItem('color-dragons:guia-color', guiaColor); } catch (e) {}   // tu color se recuerda en este navegador
   }
   function guiaDecir(boton, antes = '') {
-    const sala = salaEn(ps.pos.x, ps.pos.y, ps.pos.z);   // 📍 dónde estás (así no hacen falta carteles que tapen la vista)
-    const texto = boton === 'guiaQue' ? (sala ? tr('guia.estasEn', { sala: tr('sala.' + sala.id) }) : '') + tr('guia.queHago') : tr(IS_TOUCH ? 'guia.comoTouch' : 'guia.comoTeclado');
+    const texto = boton === 'guiaQue' ? tr(IS_TOUCH ? 'guia.queHagoTouch' : 'guia.queHago') : tr(IS_TOUCH ? 'guia.comoTouch' : 'guia.comoTeclado');   // (textos de Mathias: cortitos y claros)
     guiaTexto.textContent = antes + texto;
     for (const b of guiaEl.querySelectorAll('button')) b.classList.toggle('elegido', b.id === boton);
   }
