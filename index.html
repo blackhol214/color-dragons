@@ -307,7 +307,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
-import { subirCamara, alLado, moveAndCollide, squashStretch, rumboDeMovimiento, saveKey, serializeSave, parseSave, GUIA_COLORES, siguienteColorGuia } from './src/logic.js?v=19';
+import { subirCamara, alLado, moveAndCollide, squashStretch, rumboDeMovimiento, saveKey, serializeSave, parseSave, GUIA_COLORES, siguienteColorGuia, distanciaCamara } from './src/logic.js?v=20';
 import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, valoresEn, corto, acercarAngulo, piezasExplosion } from './src/red.js?v=19';
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
 import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones } from './src/dragones.js?v=22';
@@ -1383,7 +1383,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function usarE() { if (fantasma) return; const u = queUsar(); if (u) u.hacer(); }
   usarBtn.addEventListener('click', e => { usarE(); e.currentTarget.blur(); });
   // 🔧 Para probar: con ?debug en el link, la consola puede ver y mover al jugador (window.cd)
-  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
+  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, apagonPrueba: () => { empezarNoche(nuevaNoche(5)); noche.saltada = true; agarrarLinterna(); }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
   // La caja puesta: las solapas se cierran, y al caminar se bambolea un poquito
   function moverCaja(caja, puesta, caminando, dt, t) {
     caja.obj.visible = puesta;
@@ -2292,21 +2292,47 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     return { g, enchufes, baterias, cuerpo, matPanel, luz, prendida: false };
   })();
   // 🔦 El apagón (noche 5): se apagan las luces y llevas una linterna
-  // La linterna va en tu mano (adelante, a la derecha) y alumbra hacia donde miras: así no te alumbra a ti
-  const linterna = new THREE.SpotLight(0xfff2d0, 0, 45, 0.6, 0.45, 1);
-  const enMano = new THREE.Group(); enMano.position.set(0.42, 1.05, 0.42); enMano.visible = false; player.add(enMano);
-  { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.32, 12), lambert(0x2e3236)); c.rotation.x = Math.PI / 2; enMano.add(c);
-    const k = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.12, 12), lambert(0xb08a2a)); k.rotation.x = Math.PI / 2; k.position.z = 0.2; enMano.add(k);
-    const f = new THREE.Mesh(new THREE.CircleGeometry(0.085, 14), new THREE.MeshBasicMaterial({ color: 0xfff2c0 })); f.position.z = 0.265; enMano.add(f);
-  }
-  // La luz sale de la punta de la linterna, pero apunta hacia donde mira la cámara (como antes): alumbra lo que ves, no a ti
-  linterna.position.set(0, 0, 0.3); enMano.add(linterna); scene.add(linterna.target);
-  const _adelante = new THREE.Vector3();
+  // La linterna va en tu mano (adelante, a la derecha) y alumbra hacia donde miras: así no te alumbra a ti.
+  // La LUZ va suelta en la escena (no dentro de tu cuerpo): antes, en primera persona tu cuerpo se escondía… ¡y la luz con él!
+  // (bug que encontró Mathias). Además se ve el HAZ de luz (un cono brillante) y un destello en el foco
+  const linterna = new THREE.SpotLight(0xfff2d0, 0, 42, 0.5, 0.55, 1); scene.add(linterna, linterna.target);
+  const modeloLinterna = () => {
+    const g = new THREE.Group();
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.32, 12), lambert(0x2e3236)); c.rotation.x = Math.PI / 2; g.add(c);
+    const k = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.12, 12), lambert(0xb08a2a)); k.rotation.x = Math.PI / 2; k.position.z = 0.2; g.add(k);
+    const f = new THREE.Mesh(new THREE.CircleGeometry(0.085, 14), new THREE.MeshBasicMaterial({ color: 0xfff7d6 })); f.position.z = 0.265; g.add(f);
+    return g;
+  };
+  const enMano = modeloLinterna(); enMano.position.set(0.42, 1.05, 0.42); enMano.visible = false; player.add(enMano);   // (en tercera persona, en tu mano)
+  const enVista = modeloLinterna(); enVista.position.set(0.32, -0.3, -0.68); enVista.rotation.y = Math.PI + 0.06; enVista.visible = false; camera.add(enVista);   // (en primera persona: se ve abajo a la derecha)
+  // El haz: un cono que brilla un poquito (más fuerte cerca del foco, y se desvanece lejos)
+  const texHaz = lienzo(8, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,240,200,0.55)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const LARGO_HAZ = 9;
+  const haz = new THREE.Mesh(new THREE.ConeGeometry(2.2, LARGO_HAZ, 24, 1, true), new THREE.MeshBasicMaterial({ map: texHaz, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+  haz.visible = false; scene.add(haz);
+  const destello = new THREE.Sprite(new THREE.SpriteMaterial({ map: lienzo(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,250,225,1)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  destello.scale.setScalar(0.7); destello.visible = false; scene.add(destello);
+  const _adelante = new THREE.Vector3(), _foco = new THREE.Vector3(), _arribaY = new THREE.Vector3(0, 1, 0);
   function apuntarLinterna() {
-    if (!enMano.visible) return;
+    const prendida = tengoLinterna && !escondido;
+    enMano.visible = prendida && !firstPerson; enVista.visible = prendida && firstPerson;
+    haz.visible = destello.visible = prendida;
+    linterna.intensity = prendida ? 10 : 0;
+    if (!prendida) return;
+    camera.updateMatrixWorld();
     camera.getWorldDirection(_adelante);
-    linterna.getWorldPosition(linterna.target.position);
-    linterna.target.position.addScaledVector(_adelante, 8);
+    // De dónde sale la luz: del foco de la linterna (en tu mano, o la que se ve en primera persona)
+    (firstPerson ? enVista : enMano).updateMatrixWorld(true);
+    _foco.set(0, 0, 0.3).applyMatrix4((firstPerson ? enVista : enMano).matrixWorld);
+    linterna.position.copy(_foco);
+    linterna.target.position.copy(camera.position).addScaledVector(_adelante, 14);   // alumbra hacia donde miras
+    // el haz: la punta del cono en el foco, abriéndose hacia adelante
+    const dir = _adelante.clone().copy(linterna.target.position).sub(_foco).normalize();
+    haz.quaternion.setFromUnitVectors(_arribaY, dir.clone().negate());
+    haz.position.copy(_foco).addScaledVector(dir, LARGO_HAZ / 2);
+    haz.material.opacity = firstPerson ? 0.18 : 0.5;   // (en primera persona, más suave: estás adentro del haz)
+    destello.position.copy(_foco).addScaledVector(dir, 0.05);
+    destello.visible = !firstPerson;
   }
   // La mesa de las linternas, junto al Spawn (solo tiene linternas en la noche del apagón)
   const mesaLinternas = (() => {
@@ -2324,13 +2350,12 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   })();
   let tengoLinterna = false;
   const cercaMesaLinternas = () => Math.abs(ps.pos.y - MESA_LINTERNAS.y) < 2 && Math.hypot(ps.pos.x - MESA_LINTERNAS.x, ps.pos.z - MESA_LINTERNAS.z) < MESA_LINTERNAS.radio;
-  function agarrarLinterna() { tengoLinterna = true; linterna.intensity = 4; enMano.visible = true; showToast(tr('toast.linterna'), false, 1800); }
+  function agarrarLinterna() { tengoLinterna = true; showToast(tr('toast.linterna'), false, 1800); }
   function apagon(on) {
     focosApagados = on;
     luzCielo.intensity = on ? 0.16 : 0.55; luzAmbiente.intensity = on ? 0.08 : 0.12;   // (en el apagón queda una penumbra: se ven las siluetas)
     for (const m of lamparas) m.color.setHex(on ? 0x1a1a1a : m.userData.color);
-    mesaLinternas.visible = on; tengoLinterna = false; enMano.visible = false;
-    linterna.intensity = 0;   // (la linterna se prende cuando la agarras de la mesa)
+    mesaLinternas.visible = on; tengoLinterna = false;   // (la linterna se prende cuando la agarras de la mesa)
     scene.fog.far = on ? 48 : 62; scene.fog.color.setHex(0x111416); scene.background.setHex(0x111416);
   }
   // Empieza una noche: los objetos, los dragones de esa noche, el apagón y la intro
@@ -4153,15 +4178,24 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   let t = 0;
   // La cámara de tercera persona, detrás de ti
   const _cabeza = new THREE.Vector3(), _atras = new THREE.Vector3();
+  const RAYOS_CAMARA = [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.28]];   // (desde la cabeza: centro, derecha, izquierda y arriba)
+  const _derechaCam = new THREE.Vector3(), _origenCam = new THREE.Vector3();
   function camaraDetras(q, dt) {
     const camYaw = vistaYaw, camPitch = vistaPitch;
     const head = _cabeza.set(q.x, q.y + 1.2, q.z);
     const back = _atras.set(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch));
-    // Si una pared (o el techo) queda en medio, la cámara se acerca enseguida; cuando ya no, se aleja suavemente
-    camRay.set(head, back); camRay.far = camQuiere;
-    const choque = camRay.intersectObjects(bloqueanCamara, false)[0];
-    const quiere = choque ? Math.max(1.2, choque.distance - 0.3) : camQuiere;
-    camDist += (quiere - camDist) * Math.min(1, dt * (quiere < camDist ? 14 : 4));   // se acerca rápido pero suave (no de golpe) y se aleja despacio
+    // Si una pared (o el techo) queda en medio, la cámara se acerca AL TIRO; cuando ya no, se aleja suavemente.
+    // Se mandan 4 rayitos (el del centro y 3 un poquito corridos): así la cámara tampoco se pasa por las esquinas
+    // (antes: pegado a una pared, la cámara no se acercaba a menos de 1,2 m… ¡y se salía del mapa! — bug que encontró Mathias)
+    const derecha = _derechaCam.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
+    let cerca = camQuiere;
+    for (const [dx, dy] of RAYOS_CAMARA) {
+      _origenCam.copy(head).addScaledVector(derecha, dx); _origenCam.y += dy;
+      camRay.set(_origenCam, back); camRay.far = camQuiere;
+      const choque = camRay.intersectObjects(bloqueanCamara, false)[0];
+      if (choque) cerca = Math.min(cerca, choque.distance);
+    }
+    camDist = distanciaCamara(cerca, camQuiere, camDist, dt);   // (src/logic.js: con pared se acerca al tiro; sin pared se aleja despacio)
     camera.position.copy(head).addScaledVector(back, camDist);
     camera.lookAt(head);
   }

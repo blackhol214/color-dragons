@@ -94,3 +94,11 @@ export const siguienteColorGuia = i => (i + 1) % GUIA_COLORES.length;
 // Tiene un techo y un piso: no puede subir más de CAMARA_MAX ni bajar de CAMARA_MIN (si no, daría la vuelta o se metería en el piso)
 export const CAMARA_MIN = 0.1, CAMARA_MAX = 1.2;
 export const subirCamara = (inclinacion, direccion, dt, vel = 1.4) => Math.min(CAMARA_MAX, Math.max(CAMARA_MIN, inclinacion + direccion * vel * dt));
+
+// 📷 La cámara en tercera persona: ¿a qué distancia de tu cabeza queda? cerca: a cuántos metros está la pared más cercana
+// detrás de ti (o Infinity si no hay), quiere: la distancia normal, actual: dónde está ahora, dt: el tiempo del cuadro
+export function distanciaCamara(cerca, quiere, actual, dt) {
+  const meta = cerca < quiere ? Math.max(0.2, cerca - 0.5) : quiere;   // (arreglos de Mathias: 1.2 → 0.2, y medio metro de espacio antes de la pared)
+  if (meta < actual) return meta;                                       // (arreglo de Mathias: hay pared → se acerca AL TIRO)
+  return actual + (meta - actual) * Math.min(1, dt * 4);                // sin pared: se aleja despacio
+}

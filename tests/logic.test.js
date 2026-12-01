@@ -70,3 +70,17 @@ describe('🎮 subir y bajar la cámara con las flechas (test de Mathias)', () =
   it('↑ apretada 10 segundos: queda en 1.2', () => expect(apretar(1, 10)).toBeCloseTo(1.2));
   it('↓ apretada 10 segundos: queda en 0.1', () => expect(apretar(-1, 10)).toBeCloseTo(0.1));
 });
+
+import { distanciaCamara } from '../src/logic.js';
+describe('📷 la cámara no atraviesa paredes (bug que encontró Mathias)', () => {
+  it('🟥 (test de Mathias) con una pared a 1 metro detrás, la cámara queda a 0,5 metros como MÁXIMO', () => {
+    let d = 5;   // (la cámara estaba lejos, a 5 m)
+    d = distanciaCamara(1, 5, d, 1 / 60);   // un solo cuadro: ¡tiene que acercarse al tiro, no de a poquito!
+    expect(d).toBeLessThanOrEqual(0.5);
+  });
+  it('sin pared, se aleja despacio hasta su distancia normal', () => {
+    let d = 0.5;
+    for (let i = 0; i < 120; i++) d = distanciaCamara(Infinity, 5, d, 1 / 60);
+    expect(d).toBeGreaterThan(4.9);
+  });
+});
