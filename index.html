@@ -310,11 +310,11 @@
 import { subirCamara, alLado, moveAndCollide, squashStretch, rumboDeMovimiento, saveKey, serializeSave, parseSave, GUIA_COLORES, siguienteColorGuia, distanciaCamara } from './src/logic.js?v=20';
 import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, valoresEn, corto, acercarAngulo, piezasExplosion } from './src/red.js?v=19';
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
-import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones } from './src/dragones.js?v=22';
+import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones, PUERTAS_AUTO } from './src/dragones.js?v=23';
 import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
 import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=44';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
-import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=24';
+import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=25';
 import * as F from './src/fiesta.js?v=22';
 import * as DN from './src/debug.js?v=13';
 import * as MJ from './src/minijuegos.js?v=4';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
@@ -601,18 +601,25 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
           puerta.botones.push({ x: bx, z: bz, boton });
         }
         corredizas.push(puerta);
+        bloqueanCamara.push(hoja);   // 📷 (igual que las automáticas)
         continue;
       }
-      // 🚪 Puerta automática de metal (como las del Hoyo del Pánico, pero sin botón): si alguien pasa casi pegado
-      // (tú, tus amigos o un dragón), se abre de lado; cuando ya no hay nadie, se cierra rápido. Suena al abrir y al cerrar
-      const AP = puertaDe(s.y) - 0.05;
-      const hoja = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? ancho : 0.16, AP, horizontal ? 0.16 : ancho), lambert(0x6a7074));
-      for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? ancho * 0.98 : 0.18, 0.12, horizontal ? 0.18 : ancho * 0.98), new THREE.MeshLambertMaterial({ map: texPeligro })); f.position.y = -AP / 2 + 0.3 + i * (AP - 0.6) / 3; hoja.add(f); }
-      hoja.position.set(cx, s.y + AP / 2, cz); scene.add(hoja);
-      const solido = { x: cx, z: cz, hw: horizontal ? ancho / 2 : 0.1, hd: horizontal ? 0.1 : ancho / 2, top: s.y + AP, bottom: s.y };
-      platforms.push(solido);
-      automaticas.push({ hoja, solido, abierta: false, k: 0, cx, cz, y: s.y, horizontal, ancho, alto: AP, linea, medio: ancho / 2 });
+      // (las automáticas se hacen abajo, con la MISMA lista que usan los dragones)
     }
+  }
+  // 🚪 Puertas automáticas de metal (como las del Hoyo del Pánico, pero sin botón): si alguien pasa casi pegado
+  // (tú, tus amigos o un dragón), se abre de lado; cuando ya no hay nadie, se cierra rápido. Suena al abrir y al cerrar.
+  // Se hacen con PUERTAS_AUTO de src/dragones.js: UNA SOLA LISTA para el juego y para los dragones (idea de Mathias)
+  for (const p of PUERTAS_AUTO) {
+    const { cx, cz, horizontal, linea } = p, ancho = p.b - p.a;
+    const AP = puertaDe(p.y) - 0.05;
+    const hoja = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? ancho : 0.16, AP, horizontal ? 0.16 : ancho), lambert(0x6a7074));
+    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? ancho * 0.98 : 0.18, 0.12, horizontal ? 0.18 : ancho * 0.98), new THREE.MeshLambertMaterial({ map: texPeligro })); f.position.y = -AP / 2 + 0.3 + i * (AP - 0.6) / 3; hoja.add(f); }
+    hoja.position.set(cx, p.y + AP / 2, cz); scene.add(hoja);
+    const solido = { x: cx, z: cz, hw: horizontal ? ancho / 2 : 0.1, hd: horizontal ? 0.1 : ancho / 2, top: p.y + AP, bottom: p.y };
+    platforms.push(solido);
+    automaticas.push({ hoja, solido, abierta: false, k: 0, cx, cz, y: p.y, horizontal, ancho, alto: AP, linea, medio: ancho / 2 });
+    bloqueanCamara.push(hoja);   // 📷 cerrada, la cámara no se pasa al otro lado (Mathias: ¡me quedaba sin ver!). Abierta queda metida en la pared
   }
   // Cada cuadro: ¿alguien está empujando la puerta? (tú, tus amigos o un dragón)
   function updatePuertas(dt, quienes) {
@@ -1383,7 +1390,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function usarE() { if (fantasma) return; const u = queUsar(); if (u) u.hacer(); }
   usarBtn.addEventListener('click', e => { usarE(); e.currentTarget.blur(); });
   // 🔧 Para probar: con ?debug en el link, la consola puede ver y mover al jugador (window.cd)
-  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, apagonPrueba: () => { empezarNoche(nuevaNoche(5)); noche.saltada = true; agarrarLinterna(); }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
+  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, PUERTAS_AUTO, apagonPrueba: () => { empezarNoche(nuevaNoche(5)); noche.saltada = true; agarrarLinterna(); }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
   // La caja puesta: las solapas se cierran, y al caminar se bambolea un poquito
   function moverCaja(caja, puesta, caminando, dt, t) {
     caja.obj.visible = puesta;

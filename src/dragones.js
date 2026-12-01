@@ -98,24 +98,58 @@ for (const s of SALAS) {
     for (const [a, b] of p.e || []) lista.push([s.x1, a, s.x1, b]);
   }
 }
+// 🚪 Las puertas automáticas (las grises de metal que se abren solas cuando alguien pasa pegado). Mismas reglas que en
+// index.html: entre dos salas del laboratorio, menos entre dos pasillos, menos el salón, el Panic Hole (esas son de botón)
+// y la puerta secreta. CERRADAS tapan la vista igual que una pared (bug que encontró Mathias: Yellow lo veía a través)
+export const PASILLOS = ['escaleras', 'pasilloNorte', 'pasilloOeste', 'pasilloEste'], SIN_PUERTAS = ['salon'];
+export const PUERTAS_AUTO = (() => {
+  const lista = [], vistas = new Set();
+  const panico = SALAS.find(q => q.id === 'panico');
+  const tocaPanico = (x, z) => x >= panico.x0 && x <= panico.x1 && z >= panico.z0 && z <= panico.z1;
+  for (const s of SALAS) {
+    if (s.id.startsWith('tunel') || s.zona) continue;
+    for (const lado of Object.keys(s.puertas)) for (const [a, b] of s.puertas[lado]) {
+      const horizontal = lado === 'n' || lado === 's', largoLado = horizontal ? s.x1 - s.x0 : s.z1 - s.z0;
+      if (b - a >= largoLado - 0.01) continue;   // (uniones de pasillo: sin puerta)
+      const otra = SALAS.find(o => o !== s && o.y === s.y && ({ n: o.z1, s: o.z0, w: o.x1, e: o.x0 })[lado] === ({ n: s.z0, s: s.z1, w: s.x0, e: s.x1 })[lado]
+        && (horizontal ? o.x0 <= a && o.x1 >= b : o.z0 <= a && o.z1 >= b));
+      if (!otra || s.secreta || otra.secreta) continue;
+      if ((PASILLOS.includes(s.id) && PASILLOS.includes(otra.id)) || SIN_PUERTAS.includes(s.id) || SIN_PUERTAS.includes(otra.id)) continue;
+      const lin = linea(s, lado), clave = `${s.y}|${horizontal}|${lin}|${a}|${b}`;
+      if (vistas.has(clave)) continue;
+      vistas.add(clave);
+      const cx = horizontal ? (a + b) / 2 : lin, cz = horizontal ? lin : (a + b) / 2;
+      if (tocaPanico(cx, cz)) continue;   // (las del Panic Hole son de botón)
+      lista.push({ y: s.y, horizontal, linea: lin, a, b, cx, cz, medio: (b - a) / 2 });
+    }
+  }
+  return lista;
+})();
+// ¿Esta puerta está abierta? Sí, si alguien (un jugador o un dragón) está casi pegado a ella (igual que en el juego)
+export function puertaAbierta(p, quienes) {
+  return quienes.some(q => Math.abs(q.y - p.y) <= 2.5 && Math.abs(p.horizontal ? q.x - p.cx : q.z - p.cz) < p.medio + 0.5 && Math.abs(p.horizontal ? q.z - p.linea : q.x - p.linea) < 1.8);
+}
+export const puertasCerradas = quienes => PUERTAS_AUTO.filter(p => !puertaAbierta(p, quienes));
+const segmentoPuerta = p => (p.horizontal ? [p.a, p.linea, p.b, p.linea] : [p.linea, p.a, p.linea, p.b]);
 // ¿Se cruzan dos segmentos? (con la "regla de la mano": de qué lado queda cada punta)
 function seCruzan(ax, az, bx, bz, cx, cz, dx, dz) {
   const lado = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
   const d1 = lado(cx, cz, dx, dz, ax, az), d2 = lado(cx, cz, dx, dz, bx, bz), d3 = lado(ax, az, bx, bz, cx, cz), d4 = lado(ax, az, bx, bz, dx, dz);
   return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
 }
-export function hayLinea(piso, a, b) {
+export function hayLinea(piso, a, b, cerradas = []) {
   for (const w of PAREDES.get(piso) || []) if (seCruzan(a.x, a.z, b.x, b.z, w[0], w[1], w[2], w[3])) return false;
+  for (const p of cerradas) { if (p.y !== piso) continue; const w = segmentoPuerta(p); if (seCruzan(a.x, a.z, b.x, b.z, w[0], w[1], w[2], w[3])) return false; }   // 🚪 una puerta cerrada tapa como pared
   return true;
 }
 const anguloEntre = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 // ¿Este dragón ve a este jugador? (persiguiendo ya no le importa hacia dónde mira: te sigue con los ojos)
-export function teVe(d, j, def) {
+export function teVe(d, j, def, cerradas = []) {
   if (def.ciego || j.oculto || Math.abs(j.y - d.y) > 2.5) return false;
   const dist = Math.hypot(j.x - d.x, j.z - d.z);
   if (dist > def.vista) return false;
   if (d.modo !== 'perseguir' && dist > 3 && anguloEntre(Math.atan2(j.x - d.x, j.z - d.z), d.rot) > (def.campo || CAMPO_VISION)) return false;
-  return hayLinea(pisoDe(d.y), d, j);
+  return hayLinea(pisoDe(d.y), d, j, cerradas);
 }
 
 // ---------- El dragón ----------
@@ -234,6 +268,7 @@ function acostarse(d, azar) {
 //   { tipo: 'despierta', dragon }        → Yellow se despertó y el plato estaba vacío: ¡sale a buscar!
 export function tickDragones(dragones, jugadores, dt, azar = Math.random, mundo = { plato: true }) {
   const eventos = [];
+  const cerradas = puertasCerradas([...jugadores.map(j => ({ x: j.x, y: j.y ?? 0, z: j.z })), ...dragones]);   // 🚪 las puertas que están cerradas ahora
   for (const d of dragones) {
     const def = DEF.get(d.id);
     // 🟡 El dormilón: durmiendo no ve ni se mueve; cuando le da hambre, va al plato
@@ -243,7 +278,7 @@ export function tickDragones(dragones, jugadores, dt, azar = Math.random, mundo 
     if (d.ruta[0] && d.ruta[0].trepar) { avanzar(d, def.camina, dt); continue; }
     // ¿A quién ve? Al más cercano
     let visto = null, mejor = Infinity;
-    for (const j of jugadores) if (teVe(d, j, def)) { const k = Math.hypot(j.x - d.x, j.z - d.z); if (k < mejor) { mejor = k; visto = j; } }
+    for (const j of jugadores) if (teVe(d, j, def, cerradas)) { const k = Math.hypot(j.x - d.x, j.z - d.z); if (k < mejor) { mejor = k; visto = j; } }
     const objetivo = d.objetivo !== null ? jugadores.find(j => j.id === d.objetivo) : null;
 
     if (visto) {

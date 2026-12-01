@@ -214,3 +214,26 @@ describe('😴 Yellow arriba (en el Center Lab) también vuelve a su cama', () =
     expect(llego).toBe(true);
   });
 });
+
+import { PUERTAS_AUTO, puertaAbierta, puertasCerradas, teVe as teVePuertas } from '../src/dragones.js';
+describe('🚪 las puertas cerradas tapan la vista (bug que encontró Mathias)', () => {
+  // Una puerta automática, un dragón a 5 m de un lado y tú a 5 m del otro, mirando derecho a través del hueco
+  const p = PUERTAS_AUTO.find(q => q.y === 0);
+  const nx = p.horizontal ? 0 : 1, nz = p.horizontal ? 1 : 0;
+  const dragon = { x: p.cx - nx * 5, y: p.y, z: p.cz - nz * 5, rot: Math.atan2(nx, nz), modo: 'perseguir' };
+  const yo = { x: p.cx + nx * 5, y: p.y, z: p.cz + nz * 5, oculto: false };
+  const def = { vista: 30 };
+  it('hay puertas automáticas en los dos pisos', () => { expect(PUERTAS_AUTO.some(q => q.y === 0)).toBe(true); expect(PUERTAS_AUTO.some(q => q.y === -7)).toBe(true); });
+  it('si nadie está pegado a la puerta, está cerrada', () => expect(puertaAbierta(p, [dragon, yo])).toBe(false));
+  it('🟥 con la puerta CERRADA, el dragón NO te ve', () => expect(teVePuertas(dragon, yo, def, puertasCerradas([dragon, yo]))).toBe(false));
+  it('con la puerta ABIERTA (alguien pegado a ella), sí te ve', () => {
+    const pegado = { x: p.cx + nx * 1, y: p.y, z: p.cz + nz * 1 };
+    expect(puertaAbierta(p, [pegado])).toBe(true);
+    expect(teVePuertas(dragon, yo, def, puertasCerradas([dragon, yo, pegado]))).toBe(true);
+  });
+  it('el ejemplo de Mathias: Yellow te ve, entras por la puerta, se cierra… y ya no te ve', () => {
+    const yellow = { ...dragon }, yoEnLaPuerta = { x: p.cx + nx * 1, y: p.y, z: p.cz + nz * 1, oculto: false };
+    expect(teVePuertas(yellow, yoEnLaPuerta, def, puertasCerradas([yellow, yoEnLaPuerta]))).toBe(true);   // estás cruzando: abierta
+    expect(teVePuertas(yellow, yo, def, puertasCerradas([yellow, yo]))).toBe(false);                         // te alejaste: se cerró
+  });
+});
