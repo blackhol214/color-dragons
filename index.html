@@ -173,6 +173,32 @@
   .popupCyan .texto { padding:8px 10px 10px; text-align:center; color:#d40000; font:900 22px/1.1 Impact, 'Arial Black', sans-serif; text-shadow:2px 2px 0 #ffde00; }
   .popupCyan .texto small { display:block; margin-top:8px; color:#1b2fd1; font:700 15px system-ui, sans-serif; text-shadow:none; }
   @keyframes popupTiembla { 25% { transform:translate(-3px,2px); } 50% { transform:translate(2px,-2px); } 75% { transform:translate(-2px,-1px); } }
+  /* 🔣 BOTONES ESTILO CÓMIC (elegido por Mathias): chuecos, con borde negro grueso, sombra dura y un símbolo dibujado a mano
+     (nada de emojis). Cada uno de su color; la etiqueta en cursiva gruesa con borde negro, para que se lea sobre cualquier cosa */
+  .btnComic { border:3px solid #111 !important; border-radius:12px !important; background:var(--c) !important; color:#111 !important; box-shadow:4px 4px 0 #111 !important;
+    transform:rotate(var(--r, -3deg)); display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 9px !important;
+    width:auto !important; height:auto !important; min-width:54px; cursor:pointer; touch-action:manipulation; transition:transform .08s, box-shadow .08s; }
+  .btnComic[hidden] { display:none !important; }
+  .btnComic:hover { transform:rotate(var(--r, -3deg)) scale(1.07); }
+  .btnComic:active { transform:rotate(var(--r, -3deg)) translate(3px, 3px); box-shadow:1px 1px 0 #111 !important; }
+  .btnComic .ico svg { width:26px; height:26px; display:block; }
+  .btnComic .etq { font:italic 900 12px/1 "Arial Black", "Arial Bold", Impact, system-ui, sans-serif; letter-spacing:.05em; text-transform:uppercase; color:#fff;
+    text-shadow:-1.5px -1.5px 0 #111, 1.5px -1.5px 0 #111, -1.5px 1.5px 0 #111, 1.5px 1.5px 0 #111, 0 2px 0 #111; white-space:nowrap; }
+  #ajustesBtn.btnComic { --c:#9aa3ab; --r:-4deg; }
+  #sonidoBtn.btnComic { --c:#3d8bff; --r:3deg; left:128px !important; }
+  #cajaBtn.btnComic { --c:#a8743e; --r:-3deg; left:16px; right:auto; bottom:calc(16px + env(safe-area-inset-bottom,0px)); }
+  #cajaBtn.btnComic:not([hidden]) { display:inline-flex; }   /* (Mathias: la caja también se ve en la compu, abajo a la izquierda) */
+  #usarBtn.btnComic { --c:#ffd60a; --r:2deg; }
+  #fpBtn.btnComic { --c:#9b6bff; --r:-3deg; }
+  #fpBtn.btnComic.on { --c:#d7c2ff; }
+  #guiaBtn.btnComic { --c:#5fe0b7; --r:3deg; }
+  #jump.btnComic { --c:#ff8a3d; --r:-2deg; min-width:78px; min-height:72px; }
+  #jump.btnComic .ico svg { width:34px; height:34px; }
+  #saltarBtn.btnComic { --c:#ffffff; --r:-2deg; flex-direction:row; gap:6px; }
+  #saltarBtn.btnComic .etq { font-size:16px; }
+  #saveBtn { border:3px solid #111 !important; box-shadow:4px 4px 0 #111 !important; transform:rotate(-2deg); font-style:italic !important; text-shadow:-1.5px -1.5px 0 #0d4a1d, 1.5px -1.5px 0 #0d4a1d, -1.5px 1.5px 0 #0d4a1d, 1.5px 1.5px 0 #0d4a1d; }
+  #saveBtn:active { transform:rotate(-2deg) translate(3px, 3px); box-shadow:1px 1px 0 #111 !important; }
+  @media (pointer:coarse) { #jump.btnComic, #fpBtn.btnComic, #guiaBtn.btnComic { display:inline-flex; } #cajaBtn.btnComic:not([hidden]), #usarBtn.btnComic:not([hidden]) { display:inline-flex; } #cajaBtn.btnComic { left:auto; right:16px; bottom:calc(296px + env(safe-area-inset-bottom,0px)); } #usarBtn.btnComic { bottom:calc(372px + env(safe-area-inset-bottom,0px)); } }   /* (en el celular se ven; en la compu se usan las teclas) */
   /* 🕹️ El minijuego (en la computadora vieja): una pantalla de 8 bits grande en el medio */
   #minijuego { position:fixed; inset:0; z-index:38; display:grid; place-items:center; background:rgba(0,0,0,.55); }
   #minijuego[hidden] { display:none; }
@@ -231,7 +257,7 @@
 <canvas id="game"></canvas>
 <p id="toast" aria-live="polite"></p>
 <div id="cross"></div>
-<button type="button" id="saltarBtn" hidden data-t="escena.saltar">⏭ Saltar</button>
+<button type="button" id="saltarBtn" class="btnComic" hidden><span class="ico" data-ico="saltarEscena"></span><span class="etq" data-t="escena.saltar">Saltar</span></button>
 <div id="nuevaVersion" hidden role="status"><span data-t="pwa.nueva">🆕 Hay una versión nueva del juego</span><button type="button" id="nuevaVersionBtn" data-t="pwa.actualizar">Actualizar</button><small data-t="pwa.nota">Tus cosas guardadas no se pierden (si no guardaste, pulsa GUARDAR primero)</small></div>
 <div id="sinGraficos" hidden role="alertdialog" aria-labelledby="sinGraficosTitulo"><div class="caja"><p class="marca">COLOR DRAGONS</p><div class="dormido" aria-hidden="true">🐉💤</div><h2 id="sinGraficosTitulo"></h2><p class="explica"></p><ol></ol><button type="button"></button><details><summary></summary><p class="detalle"></p></details></div></div>
 <div id="login">
@@ -256,9 +282,9 @@
   </div>
 </div>
 <button type="button" id="saveBtn" data-t="ui.guardar">GUARDAR</button>
-<button type="button" id="guiaBtn" data-t="ui.guia">🤖 Guía</button>
-<button type="button" id="cajaBtn" hidden>📦 Caja</button>
-<button type="button" id="usarBtn" hidden>✋ Usar</button>
+<button type="button" id="guiaBtn" class="btnComic"><span class="ico" data-ico="robot"></span><span class="etq" data-t="ui.guia">Guía</span></button>
+<button type="button" id="cajaBtn" class="btnComic" hidden><span class="ico" data-ico="caja"></span><span class="etq">Caja</span></button>
+<button type="button" id="usarBtn" class="btnComic" hidden><span class="ico" data-ico="mano"></span><span class="etq">Usar</span></button>
 <p id="aviso" hidden></p>
 <div id="sustoNegro"></div>
 <div id="sustoFlash" hidden></div>
@@ -276,8 +302,8 @@
 <p id="lockHint" hidden data-t="ui.lockHint">Haz clic para mirar con el ratón (Esc para soltarlo)</p>
 <div id="stick"><div id="knob"></div></div>
 <div id="camStick" aria-label="Mover la cámara"><div class="knob"></div><span>CÁMARA</span></div>
-<button id="jump" type="button">SALTAR</button>
-<button id="sonidoBtn" type="button" hidden aria-label="Ajustes de sonido" data-t-aria="sonido.aria">🔊</button>
+<button id="jump" type="button" class="btnComic"><span class="ico" data-ico="saltar"></span><span class="etq" data-t="ui.saltar">Saltar</span></button>
+<button id="sonidoBtn" type="button" class="btnComic" hidden aria-label="Ajustes de sonido" data-t-aria="sonido.aria"><span class="ico" data-ico="parlante"></span><span class="etq" data-t="ui.sonido">Sonido</span></button>
 <div id="sonidoPanel" class="panelLobby" hidden><button type="button" class="cerrar" aria-label="Cerrar" data-t-aria="ui.cerrar">×</button><h2 data-t="sonido.titulo">🔊 Sonido</h2>
   <label><span data-t="sonido.musica">🎵 Música</span> <b id="sonidoMusicaVal"></b><input id="sonidoMusica" type="range" min="0" max="100" step="5"></label>
   <label><span data-t="sonido.ambiente">🌬️ Ambiente</span> <b id="sonidoAmbienteVal"></b><input id="sonidoAmbiente" type="range" min="0" max="100" step="5"></label>
@@ -292,7 +318,7 @@
 <div id="minijuego" hidden><div class="crt"><canvas id="minijuegoLienzo" width="320" height="180"></canvas><div class="pie"><span id="minijuegoAyuda"></span><span class="tactil"><button type="button" data-t="izq">◀</button><button type="button" data-t="der">▶</button><button type="button" data-t="saltar">⤒</button></span><button type="button" id="minijuegoSalir">✕</button></div></div></div>
 <div id="popupsCyan"></div>
 <div id="fantasmaBar" hidden><button type="button" id="fantAnt" aria-label="Anterior" data-t-aria="fantasma.anterior">◀</button><span id="fantNombre"></span><button type="button" id="fantSig" aria-label="Siguiente" data-t-aria="fantasma.siguiente">▶</button><button type="button" id="fantLobby" data-t="fantasma.lobby">🏠 Lobby</button></div>
-<button id="ajustesBtn" type="button" aria-label="Ajustes de cámara" data-t-aria="ajustes.aria">⚙️</button>
+<button id="ajustesBtn" type="button" class="btnComic" aria-label="Ajustes de cámara" data-t-aria="ajustes.aria"><span class="ico" data-ico="engranaje"></span><span class="etq" data-t="ui.ajustes">Ajustes</span></button>
 <div id="ajustesPanel" class="panelLobby" hidden><button type="button" class="cerrar" aria-label="Cerrar" data-t-aria="ui.cerrar">×</button><h2 data-t="ajustes.titulo">⚙️ Cámara</h2>
   <label for="ajSens"><span data-t="ajustes.sens">Sensibilidad del ratón</span> <b id="ajSensV"></b></label><input type="range" id="ajSens" min="10" max="200" step="5">
   <label for="ajGiro"><span data-t="ajustes.giro">Velocidad de giro (flechas / joystick)</span> <b id="ajGiroV"></b></label><input type="range" id="ajGiro" min="10" max="200" step="5">
@@ -303,7 +329,7 @@
   <label><input type="checkbox" id="ajBob"> <span data-t="ajustes.bob">Balanceo al caminar (primera persona)</span></label>
   <div class="botones"><button type="button" id="ajComodo" data-t="ajustes.comodo">😌 Modo cómodo</button><button type="button" id="ajReset" data-t="ajustes.reset">↺ Normal</button></div>
 </div>
-<button id="fpBtn" type="button" aria-label="Cambiar a primera persona">👁️</button>
+<button id="fpBtn" type="button" class="btnComic" aria-label="Cambiar a primera persona"><span class="ico" data-ico="ojo"></span><span class="etq" data-t="ui.vista">Vista</span></button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
@@ -312,7 +338,7 @@ import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, 
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
 import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones, PUERTAS_AUTO } from './src/dragones.js?v=23';
 import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=44';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=45';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=25';
 import * as F from './src/fiesta.js?v=22';
@@ -383,6 +409,37 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   const bloqueanCamara = [];   // lo que la cámara no puede atravesar (si una pared queda en medio, se acerca)
   const T = 0.3;               // grosor de las paredes
   // Texturas hechas con canvas (sin archivos)
+  // 🔣 LOS SÍMBOLOS DE LOS BOTONES (dibujados a mano en SVG, sin emojis: idea de Mathias). Cada uno es una lista de trazos
+  // en una cuadrícula de 24 × 24 (como papel cuadriculado). El engranaje se calcula: 8 dientes alrededor de un círculo
+  const engranaje = (() => {
+    const pts = [];
+    for (let i = 0; i < 8; i++) for (const [da, r] of [[-0.2, 7.2], [-0.12, 10], [0.12, 10], [0.2, 7.2]]) { const a = (i / 8) * Math.PI * 2 + da; pts.push(`${(12 + Math.cos(a) * r).toFixed(2)} ${(12 + Math.sin(a) * r).toFixed(2)}`); }
+    return `M${pts.join('L')}Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0`;
+  })();
+  const ICONOS = {
+    engranaje,
+    parlante: 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7 M19 6a8.5 8.5 0 0 1 0 12',
+    mudo: 'M4 9h4l5-4v14l-5-4H4z M16 9l5 6 M21 9l-5 6',
+    caja: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
+    salir: 'M4 11v6.5L12 21l8-3.5V11 M4 11l8 4 8-4 M12 2v9 M8.5 5.5L12 2l3.5 3.5',
+    armario: 'M5 3h14v18H5z M12 3v18 M10 12h.01 M14 12h.01',
+    mano: 'M8 13V6.5a1.5 1.5 0 0 1 3 0V12 M11 11V4.5a1.5 1.5 0 0 1 3 0V12 M14 11.5V6a1.5 1.5 0 0 1 3 0v7 M8 12.5L6.6 11a1.6 1.6 0 0 0-2.4 2.1L8 18.5c1.2 1.6 2.8 2.5 5 2.5h1a5 5 0 0 0 5-5v-3',
+    ojo: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
+    robot: 'M5 8h14v11H5z M12 8V4.5 M12 3.5h.01 M9.5 13h.01 M14.5 13h.01 M9.5 16h5 M3 12v3 M21 12v3',
+    saltar: 'M12 21V9 M6 14l6-6 6 6 M5 4h14',
+    saltarEscena: 'M4 6l7 6-7 6z M12 6l7 6-7 6z M21 5v14',
+  };
+  const svgIcono = nombre => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONOS[nombre] || ''}"/></svg>`;
+  const sinEmoji = t => String(t).replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').trim();
+  // Pone el símbolo y la etiqueta de un botón cómic (solo si cambiaron: así no se rehace 60 veces por segundo)
+  function ponerBoton(el, icono, texto) {
+    const etq = sinEmoji(texto), clave = icono + '|' + etq;
+    if (el.dataset.pintado === clave) return;
+    el.dataset.pintado = clave;
+    el.innerHTML = `<span class="ico">${svgIcono(icono)}</span><span class="etq">${etq}</span>`;
+  }
+  // Al cargar: los botones que ya traen su símbolo en data-ico
+  for (const el of document.querySelectorAll('.btnComic [data-ico]')) el.innerHTML = svgIcono(el.dataset.ico);
   function lienzo(w, h, dibujar) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     dibujar(c.getContext('2d'), w, h);
@@ -1402,11 +1459,11 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     const cerca = !oculto() && loginEl.hidden && esconditeCerca(ps.pos.x, ps.pos.y, ps.pos.z, escondites), u = queUsar();
     avisoEl.hidden = !(cerca || u) || IS_TOUCH;
     avisoEl.innerHTML = [u && `<kbd>E</kbd> ${u.texto}`, cerca && `<kbd>B</kbd> ${tr('aviso.armario')}`].filter(Boolean).join(' · ');
-    usarBtn.hidden = !u; if (u) usarBtn.textContent = `✋ ${u.texto[0].toUpperCase()}${u.texto.slice(1)}`;
+    usarBtn.hidden = !u; if (u) ponerBoton(usarBtn, 'mano', u.texto);
     // La puerta del armario gira de a poco hacia abierta o cerrada
     for (const a of escondites) { a.ang += ((a.abierto ? -1.9 : 0) - a.ang) * Math.min(1, dt * 6); a.bisagra.rotation.y = a.ang; }
     cajaBtn.hidden = !loginEl.hidden;
-    cajaBtn.textContent = tr(oculto() ? 'ui.salir' : cerca ? 'ui.armario' : 'ui.caja');
+    ponerBoton(cajaBtn, oculto() ? 'salir' : cerca ? 'armario' : 'caja', tr(oculto() ? 'ui.salir' : cerca ? 'ui.armario' : 'ui.caja'));
     body.visible = !enCaja;   // en la caja no se te ve el cuerpo ni los ojos: solo la caja
     for (const o of ojosJugador) o.visible = !enCaja;
     if (escondido) player.visible = false;
@@ -4447,7 +4504,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     sonMusica.value = Math.round(ajSonido.musica * 100); sonAmbiente.value = Math.round(ajSonido.ambiente * 100); sonSilencio.checked = ajSonido.silencio;
     document.getElementById('sonidoMusicaVal').textContent = sonMusica.value + ' %';
     document.getElementById('sonidoAmbienteVal').textContent = sonAmbiente.value + ' %';
-    sonidoBtn.textContent = ajSonido.silencio ? '🔇' : '🔊';
+    ponerBoton(sonidoBtn, ajSonido.silencio ? 'mudo' : 'parlante', tr('ui.sonido'));
     sonMusica.disabled = sonAmbiente.disabled = ajSonido.silencio;
   }
   function cambiarSonido() {
@@ -4464,7 +4521,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   // 🌍 Cambiar el idioma de TODO: los textos de la pantalla, los letreros, la pantalla del lobby y el ESCAPASTE
   function aplicarIdioma() {
     document.documentElement.lang = idioma();
-    for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
+    for (const el of document.querySelectorAll('[data-t]')) el.textContent = el.classList.contains('etq') ? sinEmoji(tr(el.dataset.t)) : tr(el.dataset.t);   // (en los botones cómic: sin emojis)
     for (const el of document.querySelectorAll('[data-t-html]')) el.innerHTML = tr(el.dataset.tHtml);
     for (const el of document.querySelectorAll('[data-t-ph]')) el.placeholder = tr(el.dataset.tPh);
     for (const el of document.querySelectorAll('[data-t-aria]')) el.setAttribute('aria-label', tr(el.dataset.tAria));

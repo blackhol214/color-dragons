@@ -20,7 +20,7 @@ export const TEXTOS = {
     'login.ayuda': 'Si ya guardaste con este usuario, sigues donde lo dejaste. Para guardar, pulsa el botón verde <b>GUARDAR</b>.',
     'login.error': 'Escribe un nombre de usuario para jugar.',
     // Botones y avisos
-    'ui.guardar': 'GUARDAR', 'ui.guardado': 'CAMBIOS GUARDADOS', 'ui.guia': '🤖 Guía', 'ui.caja': '📦 Caja', 'ui.salir': '📦 Salir', 'ui.armario': '🚪 Armario', 'ui.usar': '✋ Usar',
+    'ui.guardar': 'GUARDAR', 'ui.ajustes': 'Ajustes', 'ui.sonido': 'Sonido', 'ui.vista': 'Vista', 'ui.saltar': 'Saltar', 'ui.guardado': 'CAMBIOS GUARDADOS', 'ui.guia': '🤖 Guía', 'ui.caja': '📦 Caja', 'ui.salir': '📦 Salir', 'ui.armario': '🚪 Armario', 'ui.usar': '✋ Usar',
     'ui.lockHint': 'Haz clic para mirar con el ratón (Esc para soltarlo)', 'ui.cerrar': 'Cerrar',
     'ajustes.aria': 'Ajustes de cámara', 'ajustes.titulo': '⚙️ Cámara', 'ajustes.sens': 'Sensibilidad del ratón', 'ajustes.giro': 'Velocidad de giro (flechas / joystick)', 'ajustes.suave': 'Suavizado', 'ajustes.fov': 'Campo de visión', 'ajustes.calidad': 'Calidad de los gráficos', 'toast.calidad': '⚙️ Calidad automática: {nivel} (para que vaya más fluido)', 'ajustes.asist': 'Cámara asistida (te sigue al caminar)', 'ajustes.bob': 'Balanceo al caminar (primera persona)', 'ajustes.comodo': '😌 Modo cómodo', 'ajustes.reset': '↺ Normal',
     'armario.dentro': '🚪 Dentro del armario · {como}', 'armario.salirTouch': 'toca 📦 para salir', 'armario.salirB': 'B para salir', 'aviso.armario': 'meterte en el armario',
@@ -114,7 +114,7 @@ export const TEXTOS = {
     'login.usuario': 'Your username', 'login.placeholder': 'the human', 'login.jugar': 'Play',
     'login.ayuda': "If you already saved with this username, you continue where you left off. To save, press the green <b>SAVE</b> button.",
     'login.error': 'Type a username to play.',
-    'ui.guardar': 'SAVE', 'ui.guardado': 'CHANGES SAVED', 'ui.guia': '🤖 Guide', 'ui.caja': '📦 Box', 'ui.salir': '📦 Get out', 'ui.armario': '🚪 Closet', 'ui.usar': '✋ Use',
+    'ui.guardar': 'SAVE', 'ui.ajustes': 'Settings', 'ui.sonido': 'Sound', 'ui.vista': 'View', 'ui.saltar': 'Jump', 'ui.guardado': 'CHANGES SAVED', 'ui.guia': '🤖 Guide', 'ui.caja': '📦 Box', 'ui.salir': '📦 Get out', 'ui.armario': '🚪 Closet', 'ui.usar': '✋ Use',
     'ui.lockHint': 'Click to look around with the mouse (Esc to let go)', 'ui.cerrar': 'Close',
     'ajustes.aria': 'Camera settings', 'ajustes.titulo': '⚙️ Camera', 'ajustes.sens': 'Mouse sensitivity', 'ajustes.giro': 'Turn speed (arrows / joystick)', 'ajustes.suave': 'Smoothing', 'ajustes.fov': 'Field of view', 'ajustes.calidad': 'Graphics quality', 'toast.calidad': '⚙️ Automatic quality: {nivel} (so it runs smoother)', 'ajustes.asist': 'Assisted camera (follows you as you walk)', 'ajustes.bob': 'Head bob while walking (first person)', 'ajustes.comodo': '😌 Comfort mode', 'ajustes.reset': '↺ Default',
     'armario.dentro': '🚪 Inside the closet · {como}', 'armario.salirTouch': 'tap 📦 to get out', 'armario.salirB': 'B to get out', 'aviso.armario': 'hide in the closet',
