@@ -359,11 +359,10 @@ import { ROSA, nuevaRosa, tickRosa } from '../src/debug.js';
 describe('🩷 Rosa, el monstruo de baba (diseño de Mathias)', () => {
   const quieto = () => 0.5;
   it('es lenta (se puede escapar corriendo)', () => { expect(ROSA.arrastra).toBeLessThan(12); expect(ROSA.busca).toBeLessThan(ROSA.arrastra); });
-  it('si te ve, te persigue; y si llega a tu lado te enreda', () => {
+  it('si te ve, te atrapa (ahora con el brazo, de lejos)', () => {
     const r = nuevaRosa(350, 4);
-    let ev = null; for (let i = 0; i < 200 && !ev; i++) ev = tickRosa(r, 0.05, { x: 350, z: 12, oculto: false }, quieto);
+    let ev = null; for (let i = 0; i < 200 && ev !== 'enreda'; i++) ev = tickRosa(r, 0.05, { x: 350, z: 12, oculto: false }, quieto);
     expect(ev).toBe('enreda');
-    expect(Math.hypot(r.x - 350, r.z - 12)).toBeLessThan(ROSA.alcance);
   });
   it('si estás en tu caja, no te enreda', () => {
     const r = nuevaRosa(350, 11);
@@ -387,5 +386,60 @@ describe('🩷 Rosa, el monstruo de baba (diseño de Mathias)', () => {
       const e1 = edificioEn(r.x, r.z);
       if (e1 && e1 !== e0) { const p = puertaDe(e1); expect(Math.abs(antes.x - p.x), 'entró sin pasar por la puerta').toBeLessThan(2.5); }
     }
+  });
+});
+
+describe('🩷 Rosa lanza su brazo de lejos (idea de Mathias)', () => {
+  const quieto = () => 0.5;
+  const correr = (r, j, seg) => { const evs = []; for (let i = 0; i < seg * 20; i++) { const e = tickRosa(r, 0.05, j, quieto); if (e) evs.push(e); if (e === 'enreda') break; } return evs; };
+  it('si te ve a menos de 16 metros, te lanza el brazo y te alcanza rapidísimo', () => {
+    const r = nuevaRosa(350, 4), yo = { x: 350, z: 12, oculto: false };   // a 8 metros
+    expect(tickRosa(r, 0.05, yo, quieto)).toBe('lanza');
+    let t = 0, e = null; while (!e && t < 2) { e = tickRosa(r, 0.05, yo, quieto); t += 0.05; }
+    expect(e).toBe('enreda');
+    expect(t).toBeGreaterThan(0.1); expect(t).toBeLessThan(0.4);
+    expect(Math.hypot(r.x - 350, r.z - 4)).toBeLessThan(0.01);   // (no caminó: ¡fue el brazo!)
+  });
+  it('si estás lejos (más de 16 m), no lanza: se arrastra hacia ti', () => {
+    const r = nuevaRosa(350, -5), yo = { x: 350, z: 12, oculto: false };   // a 17 metros (te ve, pero no te alcanza con el brazo)
+    expect(tickRosa(r, 0.05, yo, quieto)).toBe(null);
+    expect(r.modo).toBe('perseguir');
+  });
+  it('si te metes en tu caja antes de que llegue el brazo, falla, lo recoge y descansa', () => {
+    const r = nuevaRosa(350, 4), yo = { x: 350, z: 12, oculto: false };
+    tickRosa(r, 0.05, yo, quieto); tickRosa(r, 0.05, yo, quieto);   // el brazo ya viene…
+    const evs = correr(r, { ...yo, oculto: true }, 1.5);            // …¡y te metiste en la caja!
+    expect(evs).toContain('falla');
+    expect(evs).not.toContain('enreda');
+    expect(r.brazo).toBe(0);
+    expect(r.descanso).toBeGreaterThan(0);
+  });
+  it('descansando no lanza; después de descansar, sí', () => {
+    const r = nuevaRosa(350, 4), yo = { x: 350, z: 12, oculto: false };
+    r.descanso = ROSA.descansa;
+    expect(correr(r, yo, 0.5)).not.toContain('lanza');
+    r.x = 350; r.z = 4; r.descanso = 0; r.modo = 'buscar';
+    expect(tickRosa(r, 0.05, yo, quieto)).toBe('lanza');
+  });
+});
+
+import { FORCEJEO, nuevoForcejeo, apretarL, tickForcejeo, soltarDeRosa } from '../src/debug.js';
+describe('💪 forcejear con Rosa: apretar L 10 veces (idea de Mathias)', () => {
+  it('con 10 apretadas te sueltas', () => {
+    const f = nuevoForcejeo(); let ev = null;
+    for (let i = 0; i < 10; i++) { tickForcejeo(f, 0.2); ev = apretarL(f); }
+    expect(ev).toBe('suelta');
+  });
+  it('con 9 no alcanza: se acaba el tiempo y te come', () => {
+    const f = nuevoForcejeo();
+    for (let i = 0; i < 9; i++) apretarL(f);
+    let ev = null, t = 0; while (!ev && t < 5) { ev = tickForcejeo(f, 0.05); t += 0.05; }
+    expect(ev).toBe('come'); expect(t).toBeCloseTo(FORCEJEO.tiempo, 0);
+  });
+  it('si te sueltas, Rosa recoge el brazo y descansa (para que escapes)', () => {
+    const r = nuevaRosa(350, 4); r.modo = 'lanzar'; r.brazo = 5; r.punta = { x: 350, z: 9 };
+    soltarDeRosa(r);
+    for (let i = 0; i < 40; i++) tickRosa(r, 0.05, { x: 350, z: 9, oculto: false }, () => 0.5);
+    expect(r.brazo).toBe(0); expect(r.descanso).toBeGreaterThan(1);
   });
 });

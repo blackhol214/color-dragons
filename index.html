@@ -212,6 +212,19 @@
   #portalFlash { position:fixed; inset:0; z-index:39; pointer-events:none; background:radial-gradient(circle, #000 0 30%, #2a0026 60%, #000); animation:portalCierra .8s ease-in forwards; }
   #portalFlash[hidden] { display:none; }
   @keyframes portalCierra { from { opacity:1; transform:scale(1.4) rotate(0deg); } to { opacity:0; transform:scale(.2) rotate(270deg); } }
+  /* 💪 Forcejear con Rosa: cartel cómic gigante, 10 rayitas que se llenan y la barra de tiempo */
+  #forcejeo { position:fixed; left:50%; top:30%; z-index:41; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; gap:10px; pointer-events:none; }
+  #forcejeo[hidden] { display:none; }
+  #forcejeo .cartel { padding:8px 20px; border:4px solid #111; border-radius:14px; background:#ff78b8; box-shadow:6px 6px 0 #111; transform:rotate(-3deg); color:#fff;
+    font:italic 900 34px "Arial Black", Impact, system-ui, sans-serif; text-shadow:-2px -2px 0 #111, 2px -2px 0 #111, -2px 2px 0 #111, 2px 2px 0 #111; animation:forcejeoTiembla .12s infinite; }
+  #forcejeo .cartel kbd { display:inline-block; padding:0 10px; border:3px solid #111; border-radius:8px; background:#fff; color:#111; text-shadow:none; font-style:normal; }
+  #forcejeo .puntos { display:flex; gap:5px; } #forcejeo .puntos i { width:18px; height:26px; border:3px solid #111; border-radius:5px; background:#fff; transform:skewX(-10deg); }
+  #forcejeo .puntos i.lleno { background:#2fd47a; }
+  #forcejeo .barra { width:240px; height:14px; border:3px solid #111; border-radius:8px; background:#fff; overflow:hidden; } #forcejeo .barra i { display:block; height:100%; background:#e0245e; }
+  #forcejeo button { pointer-events:auto; display:none; padding:14px 26px; border:4px solid #111; border-radius:16px; background:#2fd47a; box-shadow:5px 5px 0 #111; color:#fff;
+    font:italic 900 24px "Arial Black", Impact, system-ui, sans-serif; text-shadow:-2px -2px 0 #111, 2px -2px 0 #111, -2px 2px 0 #111, 2px 2px 0 #111; touch-action:manipulation; }
+  @media (pointer:coarse) { #forcejeo button { display:block; } }
+  @keyframes forcejeoTiembla { 25% { transform:rotate(-3deg) translate(-2px, 1px); } 75% { transform:rotate(-3deg) translate(2px, -1px); } }
   /* 🔥 El lobby glitcheado (cuando Cyan te mata): rayas de TV, tinte rojo y saltitos de color */
   #glitchVelo { position:fixed; inset:0; z-index:5; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(255,0,80,.07) 0 2px, transparent 2px 5px), radial-gradient(ellipse at center, transparent 40%, rgba(140,0,20,.45)); animation:glitchSalto 1.7s steps(1) infinite; }
   #glitchVelo[hidden] { display:none; }
@@ -233,9 +246,9 @@
   #sinMonedas p span { display:block; margin-top:4px; font-weight:600; font-size:16px; color:#3f6a4c; }
   #sinMonedas button { width:100%; border:0; border-radius:12px; padding:12px; font:800 16px system-ui, sans-serif; color:#fff; background:#1f8a3b; cursor:pointer; }
   #dentroCaja { position:fixed; inset:0; z-index:10; pointer-events:none; overflow:hidden; }
-  #dentroCaja .rendija { position:absolute; left:50%; top:46%; width:min(62vw, 560px); height:clamp(56px, 11vh, 96px); transform:translate(-50%, -50%); border-radius:999px;
-    box-shadow:0 0 0 200vmax rgba(52,37,22,.96), inset 0 0 24px 10px rgba(30,20,10,.85); }
-  #dentroCaja small { position:absolute; left:50%; top:calc(24px + env(safe-area-inset-top,0px)); transform:translateX(-50%); color:#e8d9c2; font:700 15px system-ui, sans-serif; white-space:nowrap; }
+  #dentroCaja .rendija { display:none; }   /* (ya no: Mathias prefiere ver desde afuera) */
+  #dentroCaja small { position:absolute; left:50%; top:calc(76px + env(safe-area-inset-top,0px)); transform:translateX(-50%) rotate(-1.5deg); padding:6px 14px; border:3px solid #111; border-radius:12px; background:#a8743e; box-shadow:4px 4px 0 #111;
+    color:#fff; font:italic 900 15px "Arial Black", Impact, system-ui, sans-serif; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; text-shadow:-1.5px -1.5px 0 #111, 1.5px -1.5px 0 #111, -1.5px 1.5px 0 #111, 1.5px 1.5px 0 #111; }   /* 🚪 cartelito cómic: "Escondido en el armario · E para abrir" */
   @media (pointer:coarse) { #stick, #jump, #camStick, #fpBtn, #guiaBtn { display:block; } #cajaBtn:not([hidden]), #usarBtn:not([hidden]) { display:block; } #saveBtn { left:16px; right:auto; bottom:calc(220px + env(safe-area-inset-bottom,0px)); padding:10px 16px; font-size:18px; }
     #toast { font-size:17px; } }
   /* 🤖 Bot guía: su globo de diálogo (abajo al centro; en el celular, arriba para no tapar los botones) */
@@ -314,6 +327,7 @@
   <div id="codigoTeclas"></div>
 </div>
 <div id="glitchVelo" hidden></div>
+<div id="forcejeo" hidden><div class="cartel" id="forcejeoCartel"></div><div class="puntos" id="forcejeoPuntos"></div><div class="barra"><i id="forcejeoBarra"></i></div><button type="button" id="forcejeoBtn"></button></div>
 <div id="portalFlash" hidden></div>
 <div id="minijuego" hidden><div class="crt"><canvas id="minijuegoLienzo" width="320" height="180"></canvas><div class="pie"><span id="minijuegoAyuda"></span><span class="tactil"><button type="button" data-t="izq">◀</button><button type="button" data-t="der">▶</button><button type="button" data-t="saltar">⤒</button></span><button type="button" id="minijuegoSalir">✕</button></div></div></div>
 <div id="popupsCyan"></div>
@@ -333,23 +347,23 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
-import { subirCamara, alLado, moveAndCollide, squashStretch, rumboDeMovimiento, saveKey, serializeSave, parseSave, GUIA_COLORES, siguienteColorGuia, distanciaCamara } from './src/logic.js?v=20';
-import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, valoresEn, corto, acercarAngulo, piezasExplosion } from './src/red.js?v=19';
+import { subirCamara, alLado, moveAndCollide, squashStretch, rumboDeMovimiento, saveKey, serializeSave, parseSave, GUIA_COLORES, siguienteColorGuia, distanciaCamara } from './src/logic.js?v=21';
+import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, valoresEn, corto, acercarAngulo, piezasExplosion } from './src/red.js?v=20';
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
-import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones, PUERTAS_AUTO } from './src/dragones.js?v=23';
+import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones, PUERTAS_AUTO } from './src/dragones.js?v=24';
 import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=46';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=49';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
-import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=25';
+import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=26';
 import * as F from './src/fiesta.js?v=22';
-import * as DN from './src/debug.js?v=13';
+import * as DN from './src/debug.js?v=15';
 import * as MJ from './src/minijuegos.js?v=4';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
 import { crearRendererSeguro, navegadorDe, pasosSinGraficos } from './src/graficos.js?v=1';
 import { CALIDADES, CLAVE_CALIDAD, CLAVE_CALIDAD_AUTO, leerCalidad, leerNivel, calidadInicial, ratioPara, bajarCalidad, ajustarResolucion } from './src/calidad.js?v=1';
-import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=40';
-import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=40';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
+import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=41';
+import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=41';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
 // 🖥️ La pantalla de "no se pudieron prender los gráficos 3D": qué pasó y cómo arreglarlo en TU navegador
 function mostrarSinGraficos(errores, enJuego = false) {
   ponerIdioma((() => { try { return localStorage.getItem('color-dragons:idioma') || 'es'; } catch (e) { return 'es'; } })());
@@ -964,23 +978,32 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     caja.cuerpo.visible = !esPiedra;
     for (const s of caja.solapas) s.visible = !esPiedra;
   }
-  // El armario de Yellow: hueco por dentro (oscuro), con una puerta que empieza abierta. E la cierra y la abre
+  // El armario de Yellow (rehecho con Mathias): HUECO de verdad. Entras caminando y, adentro, E cierra la puerta y quedas
+  // escondido (E otra vez la abre). Las paredes son sólidas y la puerta también, cuando está cerrada.
+  // Es más hondo que antes (1,3 m): así cabes adentro. Su centro (cz) queda un poquito más adelante, lejos de la pared del cuarto
   function armario(e) {
-    const g = new THREE.Group(), mat = lambert(0x8a8f86);
+    const g = new THREE.Group(), mat = lambert(0x8a8f86), cz = e.z + 0.15, F = 0.65;   // F: la mitad de lo hondo
     const pieza = (w, h, d, x, y, z, m = mat) => { const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); p.position.set(x, y, z); g.add(p); return p; };
-    pieza(1.6, 2.3, 0.06, 0, 1.15, -0.42); pieza(0.06, 2.3, 0.9, -0.77, 1.15, 0); pieza(0.06, 2.3, 0.9, 0.77, 1.15, 0);   // atrás y costados
-    pieza(1.6, 0.06, 0.9, 0, 2.27, 0); pieza(1.6, 0.06, 0.9, 0, 0.03, 0);                                                    // techo y piso
-    pieza(1.48, 2.2, 0.02, 0, 1.15, -0.38, new THREE.MeshBasicMaterial({ color: 0x15130f }));                                 // adentro, oscuro
-    pieza(1.48, 0.03, 0.03, 0, 1.95, -0.1, METAL_OSCURO);                                                                     // el palo de colgar
+    pieza(1.6, 2.3, 0.06, 0, 1.15, -F + 0.03); pieza(0.06, 2.3, F * 2, -0.77, 1.15, 0); pieza(0.06, 2.3, F * 2, 0.77, 1.15, 0);   // atrás y costados
+    pieza(1.6, 0.06, F * 2, 0, 2.27, 0); pieza(1.6, 0.06, F * 2, 0, 0.03, 0);                                                   // techo y piso
+    pieza(1.48, 2.2, 0.02, 0, 1.15, -F + 0.07, new THREE.MeshBasicMaterial({ color: 0x15130f }));                               // adentro, oscuro
+    pieza(1.48, 0.03, 0.03, 0, 1.95, -F + 0.35, METAL_OSCURO);                                                                  // el palo de colgar
     // La puerta (una sola hoja con rejillas y manija), con bisagra a la izquierda
-    const bisagra = new THREE.Group(); bisagra.position.set(-0.78, 0, 0.45); g.add(bisagra);
+    const bisagra = new THREE.Group(); bisagra.position.set(-0.78, 0, F); g.add(bisagra);
     const hoja = new THREE.Mesh(new THREE.BoxGeometry(1.54, 2.24, 0.05), mat); hoja.position.set(0.77, 1.15, 0); bisagra.add(hoja);
     for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.02), METAL_OSCURO); r.position.set(0.77, 1.95 - i * 0.08, 0.035); bisagra.add(r); }
     const manija = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.05), METAL_OSCURO); manija.position.set(1.4, 1.2, 0.05); bisagra.add(manija);
-    g.position.set(e.x, e.y, e.z); scene.add(g);
-    platforms.push({ x: e.x, z: e.z, hw: 0.8, hd: 0.45, top: e.y + 2.3, bottom: e.y });
-    return { obj: g, bisagra, abierto: true, ang: -1.9 };
+    g.position.set(e.x, e.y, cz); scene.add(g);
+    // Paredes sólidas (atrás, los dos costados y el techo) y la puerta (sólida solo cerrada)
+    platforms.push({ x: e.x, z: cz - F + 0.03, hw: 0.8, hd: 0.04, top: e.y + 2.3, bottom: e.y });
+    platforms.push({ x: e.x - 0.77, z: cz, hw: 0.04, hd: F, top: e.y + 2.3, bottom: e.y });
+    platforms.push({ x: e.x + 0.77, z: cz, hw: 0.04, hd: F, top: e.y + 2.3, bottom: e.y });
+    platforms.push({ x: e.x, z: cz, hw: 0.8, hd: F, top: e.y + 2.4, bottom: e.y + 2.24 });
+    const puertaSolida = { x: e.x, z: cz + F, hw: 0.8, hd: 0.04, top: -1000, bottom: -1001 }; platforms.push(puertaSolida);
+    return { obj: g, bisagra, abierto: true, ang: -1.9, cz, puertaSolida };
   }
+  // ¿Estás adentro del armario a? (con los pies en su piso, entre las paredes)
+  const adentroArmario = (a, p) => Math.abs(p.y - a.y) < 1.2 && Math.abs(p.x - a.x) < 0.72 && p.z > a.cz - 0.62 && p.z < a.cz + 0.66;
   const escondites = ESCONDITES.map(e => ({ ...e, ...armario(e) }));
 
   // ---------- Lo que hay en cada sala (según los dibujos) ----------
@@ -1203,6 +1226,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (!loginEl.hidden) return;                 // en la pantalla de inicio: solo se escribe el usuario
     if (!codigoPanel.hidden) { teclaCodigo(e); return; }   // 🔐 escribiendo el código secreto
     if (minijuego) { teclaMinijuego(e, true); return; }    // 🕹️ jugando en la computadora vieja
+    if (forcejeo) { if (e.code === 'KeyL' && !e.repeat) apretarForcejeo(); return; }   // 💪 ¡atrapado por Rosa: aprieta L!
     keys[e.code] = true;
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (fantasma && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE')) { cambiarFantasma(e.code === 'KeyQ' ? -1 : 1); return; }   // 👻 Q / E: ir junto a un amigo (de fantasma no puedes usar nada)
@@ -1404,28 +1428,25 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   const oculto = () => enCaja || !!escondido;
   function alternarEscondite() {
     if (!loginEl.hidden || fantasma) return;
-    if (escondido) {
-      // Sales del armario por donde entraste
-      ps.pos.set(desdeDonde.x, desdeDonde.y, desdeDonde.z); ps.vel.set(0, 0, 0);
-      escondido = null; dentroEl.hidden = true; fpPitch = 0;
-      return;
-    }
+    if (escondido) { escondido.abierto = true; salirDelArmario(); return; }   // (en el armario: B también abre la puerta para salir)
     if (enCaja) { enCaja = false; return; }
-    const e = esconditeCerca(ps.pos.x, ps.pos.y, ps.pos.z, escondites);
-    if (e) {
-      escondido = e; desdeDonde = { x: ps.pos.x, y: ps.pos.y, z: ps.pos.z };
-      camYaw = Math.atan2(e.x - ps.pos.x, e.z - ps.pos.z);   // adentro miras hacia donde estabas (por donde vendrían)
-      fpPitch = 0; ps.vel.set(0, 0, 0); dentroEl.hidden = false; guiaEl.hidden = true;
-      dentroEl.querySelector('small').textContent = tr('armario.dentro', { como: tr(IS_TOUCH ? 'armario.salirTouch' : 'armario.salirB') });
-      return;
-    }
+    if (escondites.some(a => adentroArmario(a, ps.pos))) return;   // (adentro del armario no se pone la caja: ahí se cierra la puerta con E)
     enCaja = true;
   }
+  // 🚪 Esconderse en el armario: estás adentro y la puerta se cerró → quedas escondido (miras por la rejilla, hacia afuera)
+  function meterseAlArmario(a) {
+    escondido = a; ps.vel.set(0, 0, 0); dentroEl.hidden = false; guiaEl.hidden = true;
+    dentroEl.querySelector('small').textContent = tr('armario.dentro', { como: tr(IS_TOUCH ? 'armario.salirTouch' : 'armario.salirB') });
+  }
+  function salirDelArmario() { escondido = null; dentroEl.hidden = true; fpPitch = 0; }
   cajaBtn.addEventListener('click', e => { alternarEscondite(); e.currentTarget.blur(); });
   // E: aprieta el botón rojo (puerta del Panic Hole) o abre/cierra la puerta del armario
   const usarBtn = document.getElementById('usarBtn');
   function queUsar() {
-    if (!loginEl.hidden || oculto()) return null;
+    if (!loginEl.hidden) return null;
+    const adentro = escondites.find(a => adentroArmario(a, ps.pos));
+    if (adentro && !enCaja) return { texto: tr(adentro.abierto ? 'usar.cerrarArmario' : 'usar.abrirArmario'), hacer: () => { adentro.abierto = !adentro.abierto; } };
+    if (oculto()) return null;
     if (cercaCalma()) return { texto: tr('usar.codigo'), hacer: abrirCodigo };   // 🔐 el cartel KEEP CALM esconde algo…
     const ps2 = puertaSecretaCerca();
     if (ps2) return ps2;
@@ -1456,14 +1477,22 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     caja.obj.position.y = caminando ? Math.abs(Math.sin(t * 14)) * 0.06 : 0;
   }
   function updateEscondites(dt) {
-    const cerca = !oculto() && loginEl.hidden && esconditeCerca(ps.pos.x, ps.pos.y, ps.pos.z, escondites), u = queUsar();
-    avisoEl.hidden = !(cerca || u) || IS_TOUCH;
-    avisoEl.innerHTML = [u && `<kbd>E</kbd> ${u.texto}`, cerca && `<kbd>B</kbd> ${tr('aviso.armario')}`].filter(Boolean).join(' · ');
+    const u = queUsar();
+    avisoEl.hidden = !u || IS_TOUCH;
+    avisoEl.innerHTML = u ? `<kbd>E</kbd> ${u.texto}` : '';
     usarBtn.hidden = !u; if (u) ponerBoton(usarBtn, 'mano', u.texto);
     // La puerta del armario gira de a poco hacia abierta o cerrada
-    for (const a of escondites) { a.ang += ((a.abierto ? -1.9 : 0) - a.ang) * Math.min(1, dt * 6); a.bisagra.rotation.y = a.ang; }
+    // (si un amigo está escondido adentro, en tu pantalla la puerta también está cerrada: así ves que se escondió)
+    for (const a of escondites) {
+      const amigoAdentro = [...red.otros.values()].some(f => f.armario && Math.hypot(f.obj.position.x - a.x, f.obj.position.z - a.cz) < 1.2);
+      const cerrado = !a.abierto || amigoAdentro;
+      a.ang += ((cerrado ? 0 : -1.9) - a.ang) * Math.min(1, dt * 6); a.bisagra.rotation.y = a.ang;
+      const solida = a.ang > -0.35; a.puertaSolida.top = solida ? a.y + 2.24 : -1000; a.puertaSolida.bottom = solida ? a.y : -1001;
+      if (!escondido && cerrado && !a.abierto && adentroArmario(a, ps.pos)) meterseAlArmario(a);   // cerraste la puerta estando adentro: ¡escondido!
+      if (escondido === a && a.abierto) salirDelArmario();                                          // la abriste: ya no
+    }
     cajaBtn.hidden = !loginEl.hidden;
-    ponerBoton(cajaBtn, oculto() ? 'salir' : cerca ? 'armario' : 'caja', tr(oculto() ? 'ui.salir' : cerca ? 'ui.armario' : 'ui.caja'));
+    ponerBoton(cajaBtn, oculto() ? 'salir' : 'caja', tr(oculto() ? 'ui.salir' : 'ui.caja'));
     body.visible = !enCaja;   // en la caja no se te ve el cuerpo ni los ojos: solo la caja
     for (const o of ojosJugador) o.visible = !enCaja;
     if (escondido) player.visible = false;
@@ -1643,7 +1672,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
         addFriend(m); showToast(tr('toast.entro', { nombre: m.nombre }));
       } else if (m.tipo === 'pos') {
         const f = red.otros.get(m.id);
-        if (f) { f.body.material.color.setHex(m.color); f.oculto = !!m.oculto; f.camino = m.camino || null; f.mascotas = m.mascotas || (m.mascota ? [m.mascota] : []); agregarMuestra(f.suave, [m.x, m.y, m.z, m.rot], m.t, performance.now()); }
+        if (f) { f.body.material.color.setHex(m.color); f.oculto = !!m.oculto; f.armario = m.oculto === 2; f.camino = m.camino || null; f.mascotas = m.mascotas || (m.mascota ? [m.mascota] : []); agregarMuestra(f.suave, [m.x, m.y, m.z, m.rot], m.t, performance.now()); }
       } else if (m.tipo === 'sale') {
         const f = red.otros.get(m.id);
         if (f) { explode(f); quitarExtras(f); red.otros.delete(m.id); }
@@ -1671,7 +1700,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       red.envio = Math.max(red.envio + 1 / ENVIOS_POR_SEGUNDO, 0);   // sumar (no reemplazar): así salen 10 por segundo de verdad, no 8
       // Si no te moviste, no hace falta repetirlo 10 veces por segundo: basta una vez por segundo (para que el servidor sepa que sigues ahí)
       const yo = fantasma ? fantasma.lobby : ps.pos;   // 👻 de fantasma, para los demás (y para los dragones) sigues en el lobby
-      const pos = { tipo: 'pos', x: corto(yo.x), y: corto(yo.y), z: corto(yo.z), rot: corto(ps.facing), color: body.material.color.getHex(), oculto: oculto() ? 1 : 0, camino: cuenta.camino, mascota: mascotasQueLlevas(cuenta)[0] || null, mascotas: mascotasQueLlevas(cuenta) };
+      const pos = { tipo: 'pos', x: corto(yo.x), y: corto(yo.y), z: corto(yo.z), rot: corto(ps.facing), color: body.material.color.getHex(), oculto: escondido ? 2 : enCaja ? 1 : 0, camino: cuenta.camino, mascota: mascotasQueLlevas(cuenta)[0] || null, mascotas: mascotasQueLlevas(cuenta) };
       const txt = JSON.stringify(pos);
       pos.t = Math.round(performance.now());   // tu hora: los demás la usan para dibujarte suave (va aparte para que "¿te moviste?" no cambie siempre)
       red.quieto = txt === red.ultimaPos ? (red.quieto || 0) + 1 : 0;
@@ -1691,7 +1720,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       f.look.visible = !f.oculto; f.label.visible = !f.oculto;
       f.velVista = v ? Math.hypot(v[0] - (f.antesX ?? v[0]), v[2] - (f.antesZ ?? v[2])) / Math.max(dt, 1e-3) : 0;
       if (v) { f.antesX = v[0]; f.antesZ = v[2]; }
-      moverCaja(f.caja, f.oculto, f.velVista > 0.5, dt, t);
+      moverCaja(f.caja, f.oculto && !f.armario, f.velVista > 0.5, dt, t);   // (en el armario no lleva caja: se ve la puerta cerrada)
       if (!f.oculto) bendObj(o, dt); else o.scale.set(1, 1, 1);
     }
     // Pedacitos de la explosión: vuelan, caen, giran y se desvanecen
@@ -2245,7 +2274,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     // (solo los dragones de esta noche, y solo cuando la noche ya empezó: durante la intro esperan)
     if (!conServidor && loginEl.hidden && noche && noche.fase === 'jugando' && !susto) {
       const deEstaNoche = dragones.filter(d => activos.has(d.id));
-      for (const e of tickDragones(deEstaNoche, [{ id: 'yo', x: ps.pos.x, y: ps.pos.y, z: ps.pos.z, oculto: oculto() ? 1 : 0 }], dt, Math.random, { plato: platoLleno })) {
+      for (const e of tickDragones(deEstaNoche, [{ id: 'yo', x: ps.pos.x, y: ps.pos.y, z: ps.pos.z, oculto: escondido ? 2 : enCaja ? 1 : 0 }], dt, Math.random, { plato: platoLleno })) {
         if (e.tipo === 'alerta') alertaSobre('yo');
         else if (e.tipo === 'atrapado') atrapado(e.dragon);
         else if (e.tipo === 'come') platoLleno = false;
@@ -2687,6 +2716,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     azul = null; azulCuerpo.obj.visible = false;
     cuarenta = ceroCuatro = null; cuarentaCuerpo.obj.visible = ceroCuatroCuerpo.obj.visible = false;
     rosa = null; animarRosa(0);
+    terminarForcejeo();
     quitarYellowGlitch(); aturdido = 0; updateAturdido(0);
     cerrarMinijuego();
     for (const c of cuerposDragon.values()) c.obj.visible = false;
@@ -3689,21 +3719,75 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     k.brazo.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), enreda ? 60 : 24, 0.16, 7);
     k.brazo.visible = true;
   }
+  // 🩷 El brazo LANZADO: un tubo largo que sale del hombro, hace una curva por el aire (moviéndose como látigo) y llega hasta
+  // la punta, donde hay una mano pegajosa. punta: { x, z } (dónde va la punta ahora)
+  const manoRosa = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), new THREE.MeshPhongMaterial({ color: 0xff78b8, shininess: 60, transparent: true, opacity: 0.9 }));
+  manoRosa.scale.set(1, 0.8, 1); manoRosa.visible = false; scene.add(manoRosa);
+  function brazoRosaHacia(punta) {
+    const k = rosaCuerpo;
+    k.obj.updateMatrixWorld(true);
+    _hombroRosa.set(1.35, 1.0, 0.1).applyMatrix4(k.obj.matrixWorld);
+    const fin = new THREE.Vector3(punta.x, (rosa.y || 0) + 1.1, punta.z), largo = _hombroRosa.distanceTo(fin);
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const f = i / 12, p = _hombroRosa.clone().lerp(fin, f);
+      p.y += Math.sin(f * Math.PI) * Math.min(1.5, largo * 0.15);   // la curva por el aire
+      const ola = Math.sin(f * 9 - t * 18) * 0.18 * Math.sin(f * Math.PI);   // se mueve como látigo
+      p.x += ola * Math.cos(k.obj.rotation.y); p.z -= ola * Math.sin(k.obj.rotation.y);
+      pts.push(p);
+    }
+    k.brazo.geometry.dispose();
+    k.brazo.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.15, 7);
+    k.brazo.visible = true;
+    manoRosa.position.copy(fin); manoRosa.visible = true;
+  }
   // 🫧 El camino de baba: charquitos rosados en el piso que se van secando
   const charcosBaba = [];
   const matCharcoBaba = new THREE.MeshBasicMaterial({ color: 0xff7fc4, transparent: true, opacity: 0.5, depthWrite: false });
+  // 💪 FORCEJEAR: el brazo de Rosa te atrapó. Aprieta L (o el botón) 10 veces antes de que se acabe el tiempo
+  let forcejeo = null;
+  const forcejeoEl = document.getElementById('forcejeo'), forcejeoPuntos = document.getElementById('forcejeoPuntos'), forcejeoBarra = document.getElementById('forcejeoBarra');
+  forcejeoPuntos.innerHTML = '<i></i>'.repeat(DN.FORCEJEO.veces);
+  function empezarForcejeo() {
+    forcejeo = DN.nuevoForcejeo(); forcejeoEl.hidden = false;
+    document.getElementById('forcejeoCartel').innerHTML = IS_TOUCH ? tr('rosa.forcejeaTouch') : tr('rosa.forcejea').replace('L', '<kbd>L</kbd>');
+    document.getElementById('forcejeoBtn').textContent = tr('rosa.suelta');
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  function terminarForcejeo() { forcejeo = null; forcejeoEl.hidden = true; }
+  function apretarForcejeo() {
+    if (!forcejeo) return;
+    if (amb) amb.bip('salto');
+    if (DN.apretarL(forcejeo) === 'suelta') {   // ¡te soltaste!
+      terminarForcejeo(); DN.soltarDeRosa(rosa);
+      if (amb) amb.bip('puerta');
+      showToast(tr('rosa.teSoltaste'), false, 2500);
+    }
+  }
+  document.getElementById('forcejeoBtn').addEventListener('pointerdown', e => { e.preventDefault(); apretarForcejeo(); });
+  function updateForcejeo(dt) {
+    if (!forcejeo || !rosa) return;
+    // te va jalando, despacito, hacia su boca
+    const dx = rosa.x - ps.pos.x, dz = rosa.z - ps.pos.z, d = Math.hypot(dx, dz);
+    if (d > 2.2) { ps.pos.x += dx / d * 1.5 * dt; ps.pos.z += dz / d * 1.5 * dt; rosa.brazo = d; rosa.punta = { x: ps.pos.x, z: ps.pos.z }; }
+    forcejeoPuntos.querySelectorAll('i').forEach((el, i) => el.classList.toggle('lleno', i < forcejeo.apretadas));
+    forcejeoBarra.style.width = `${Math.max(0, 1 - forcejeo.t / DN.FORCEJEO.tiempo) * 100}%`;
+    if (DN.tickForcejeo(forcejeo, dt) === 'come') { terminarForcejeo(); mostrarPopups(false); asustar(rosaCuerpo, 'rosa', 'Rosa', () => {}, () => {}); }   // no alcanzaste: ¡te come!
+  }
   let rosa = null, ultimoCharco = null;
   function animarRosa(dt) {
     const r = rosa, k = rosaCuerpo;
     k.obj.visible = !!r;
-    if (!r) { k.brazo.visible = false; for (const c of charcosBaba) c.m.visible = false; return; }
+    if (!r) { k.brazo.visible = false; manoRosa.visible = false; for (const c of charcosBaba) c.m.visible = false; return; }
     k.obj.position.set(r.x, r.y || 0, r.z);
     k.obj.rotation.y = acercarAngulo(k.obj.rotation.y, r.rot, Math.min(1, dt * 4));
     // 🍮 tiembla como GELATINA: se aplasta y se estira, y se bambolea de lado a lado (más fuerte cuando se mueve)
     const fuerza = r.vel > 0.1 ? 0.11 : 0.05, late = Math.sin(t * 7) * fuerza;
     k.cuerpo.scale.set(1 + late, 1 - late * 1.2, 1 + late);
     k.cuerpo.rotation.z = Math.sin(t * 4.3) * fuerza * 0.6; k.cuerpo.rotation.x = Math.sin(t * 3.1 + 1) * fuerza * 0.4;
-    if (!susto || susto.id !== 'rosa') brazoRosa(null);
+    manoRosa.visible = false;
+    if (forcejeo) brazoRosa(new THREE.Vector3(ps.pos.x, ps.pos.y, ps.pos.z), 1);   // (te tiene enrollado mientras forcejeas)
+    else if (!susto || susto.id !== 'rosa') { if (r.punta && (r.modo === 'lanzar' || r.modo === 'recoger')) brazoRosaHacia(r.punta); else brazoRosa(null); }
     // la baba que va dejando
     if (!ultimoCharco || Math.hypot(r.x - ultimoCharco.x, r.z - ultimoCharco.z) > 0.8) {
       let c = charcosBaba.find(q => !q.m.visible);
@@ -3926,6 +4010,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     azul = DN.nuevoAzul(405, 10);
     cuarenta = DN.nuevo40(300, -100); ceroCuatro = DN.nuevo04(415, -100);
     rosa = DN.nuevaRosa(285, 12); ultimoCharco = null;
+    terminarForcejeo();
     quitarYellowGlitch(); aturdido = 0;
     luzCielo.intensity = 1.5; luzAmbiente.intensity = 0.6; scene.fog.color.setHex(0x3d2c36); scene.background.setHex(0x3d2c36); scene.fog.far = 140;   // (Mathias: ¡más luz! se veía muy oscuro)   // 🌫️ más claro que en el laboratorio (y la niebla rojiza, de humo)
     for (const c of cuerposDragon.values()) c.obj.visible = false;
@@ -3994,10 +4079,12 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     }
     animarFantasma(cuarenta, cuarentaCuerpo, dt, 0); animarFantasma(ceroCuatro, ceroCuatroCuerpo, dt, 1.7);
     // 🩷 Rosa
-    if (rosa && !susto && d.fase === 'jugando' && DN.tickRosa(rosa, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego }) === 'enreda') {
-      mostrarPopups(false); aturdido = 0;
-      asustar(rosaCuerpo, 'rosa', 'Rosa', () => {}, () => {});
+    if (rosa && !susto && !forcejeo && d.fase === 'jugando') {
+      const ev = DN.tickRosa(rosa, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego });
+      if (ev === 'lanza' && amb) amb.bip('latigo');   // ¡fwip! (lanzó el brazo)
+      else if (ev === 'enreda') { aturdido = 0; empezarForcejeo(); }   // 💪 ¡te atrapó! Ahora: aprieta L
     }
+    if (!susto) updateForcejeo(dt);
     animarRosa(dt);
     animarYellowGlitch(dt); updateAturdido(dt);
     animarCyan(dt); animarAzul(dt);
@@ -4241,7 +4328,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   let t = 0;
   // La cámara de tercera persona, detrás de ti
   const _cabeza = new THREE.Vector3(), _atras = new THREE.Vector3();
-  const RAYOS_CAMARA = [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.28]];   // (desde la cabeza: centro, derecha, izquierda y arriba)
+  const RAYOS_CAMARA = [[0, 0], [0.15, 0], [-0.15, 0]];   // (desde la cabeza: centro, y un poquito a la derecha y a la izquierda. Mathias: con más rayos se acercaba demasiado)
   const _derechaCam = new THREE.Vector3(), _origenCam = new THREE.Vector3();
   function camaraDetras(q, dt) {
     const camYaw = vistaYaw, camPitch = vistaPitch;
@@ -4329,7 +4416,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       if (firstPerson) fpPitch = Math.min(1.3, Math.max(-1.3, fpPitch - camJoy.y * 1.6 * sg * dt));
       else camPitch = Math.min(1.2, Math.max(0.1, camPitch + camJoy.y * 1.2 * sg * dt));
     }
-    const busy = !loginEl.hidden || !!escondido || !!susto || aturdido > 0 || !!minijuego || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
+    const busy = !loginEl.hidden || !!escondido || !!susto || aturdido > 0 || !!minijuego || !!forcejeo || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
     if (busy) fx = fz = 0; // eligiendo usuario (o metido en el armario) no te mueves
     const len = Math.hypot(fx, fz);
     let moving = false;
@@ -4416,11 +4503,9 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     } else if (camaraIntro()) {
       // 🎥 (la intro de la noche maneja la cámara)
     } else if (escondido) {
-      const camYaw = vistaYaw, fpPitch = vistaFp;
-      // 📦 Dentro de la caja: miras desde adentro (por la rendija), y puedes girar para ver quién viene
-      const ey = escondido.y + 0.95;
-      camera.position.set(escondido.x, ey, escondido.z);
-      camera.lookAt(escondido.x - Math.sin(camYaw) * Math.cos(fpPitch), ey + Math.sin(fpPitch), escondido.z - Math.cos(camYaw) * Math.cos(fpPitch));
+      // 🚪 Escondido en el armario: la cámara se queda AFUERA (tercera persona) mirando el armario cerrado, y puedes girarla
+      // para ver quién viene (Mathias: adentro, mirando por la rejilla, ¡no se veía nada!)
+      camaraDetras(p, dt);
     } else if (firstPerson) {
       const camYaw = vistaYaw, fpPitch = vistaFp;
       // Primera persona: la cámara va en los ojos y mira hacia donde apunta la cámara

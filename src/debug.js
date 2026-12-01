@@ -352,7 +352,8 @@ export function tick04(c, dt, j, d40, azar = Math.random) {
 
 // 🩷 ROSA (dragón beta #4, cuaderno de Mathias: "pink / tangle u"): un monstruo de BABA con un brazo pegajoso larguísimo.
 // Se arrastra lento (dejando baba) y TE BUSCA: aunque no te vea, siempre va hacia lugares cerca de donde andas. Si te ve, te
-// persigue; y si llega a tu lado, te ENREDA con su brazo y te come (no hay escape). Tu caja te esconde de ella.
+// persigue; y si estás a menos de 10 m te LANZA el brazo (tarda como medio segundo en llegar): si te toca, te jala a su boca
+// y te come. Si te metes en tu caja antes de que llegue, falla, recoge el brazo y descansa un ratito.
 // Como es baba, entra a los edificios (por la puerta)
 export const ROSA = {
   arrastra: 3.6,   // m/s persiguiéndote (tú corres a 12: lenta)
@@ -360,23 +361,43 @@ export const ROSA = {
   vista: 18,       // hasta dónde te ve
   alcance: 2.2,    // a esta distancia te enreda con el brazo
   olfato: 22,      // buscando, va a lugares a menos de esto de ti
+  lanza: 16,       // 🩷 si te ve a menos de esto, te LANZA el brazo (idea de Mathias: ¡que lo estire MÁS!)
+  brazoVel: 38,    // m/s que viaja la punta del brazo (¡más rápido!: 16 m en menos de medio segundo)
+  descansa: 3,     // si falla (te escondiste a tiempo), recoge el brazo y descansa estos segundos
 };
-export const nuevaRosa = (x = 285, z = 10) => ({ x, z, y: 0, rot: 0, modo: 'buscar', objetivo: null, vel: 0, trabado: 0 });
+export const nuevaRosa = (x = 285, z = 10) => ({ x, z, y: 0, rot: 0, modo: 'buscar', objetivo: null, vel: 0, trabado: 0, brazo: 0, punta: null, descanso: 0 });
 // Un lugar de la calle cerca de ti (para "buscarte")
 function lugarCercaDe(j, azar) {
   for (let k = 0; k < 60; k++) { const p = puntoEnCalle(azar); if (Math.hypot(p.x - j.x, p.z - j.z) < ROSA.olfato) return p; }
   return { x: j.x, z: j.z };
 }
-// Cada cuadro. Devuelve 'enreda' (te atrapó: te come) o null
+// Cada cuadro. Devuelve 'lanza' (te lanzó el brazo), 'falla' (te escondiste a tiempo), 'enreda' (te atrapó: te come) o null
 export function tickRosa(r, dt, j, azar = Math.random) {
   if (r.expulsion) { tickExpulsion(r, dt); return null; }
+  if (r.descanso > 0) r.descanso -= dt;
   const dist = Math.hypot(j.x - r.x, j.z - r.z);
+  // 🩷 El brazo volando hacia ti: la punta avanza siguiéndote. Si te alcanza, te enreda; si te escondiste, falla
+  if (r.modo === 'lanzar') {
+    r.vel = 0; r.rot = Math.atan2(j.x - r.x, j.z - r.z);
+    if (j.oculto || dist > ROSA.lanza * 1.6) { r.modo = 'recoger'; return 'falla'; }
+    r.brazo += ROSA.brazoVel * dt;
+    const k = Math.min(1, r.brazo / dist); r.punta = { x: r.x + (j.x - r.x) * k, z: r.z + (j.z - r.z) * k };
+    if (r.brazo >= dist) { r.brazo = dist; return 'enreda'; }   // 🫴 ¡te alcanzó: te jala a su boca!
+    return null;
+  }
+  if (r.modo === 'recoger') {   // recoge el brazo (falló o te soltaste) y después descansa un ratito
+    r.vel = 0; r.brazo = Math.max(0, r.brazo - ROSA.brazoVel * 1.4 * dt);
+    if (r.punta) { const d = Math.hypot(r.punta.x - r.x, r.punta.z - r.z) || 1, k = Math.min(1, r.brazo / d); r.punta = { x: r.x + (r.punta.x - r.x) * k, z: r.z + (r.punta.z - r.z) * k }; }
+    if (r.brazo <= 0) { r.modo = 'buscar'; r.punta = null; r.objetivo = null; r.descanso = Math.max(r.descanso, ROSA.descansa); }
+    return null;
+  }
   const mismo = edificioEn(r.x, r.z) === edificioEn(j.x, j.z);
   const teVe = !j.oculto && dist < ROSA.vista && (mismo || !cruzaEdificio(r.x, r.z, j.x, j.z));
   if (teVe) r.modo = 'perseguir';
   else if (r.modo === 'perseguir') { r.modo = 'buscar'; r.objetivo = null; }
   if (r.modo === 'perseguir') {
     if (dist < ROSA.alcance) { r.vel = 0; return 'enreda'; }   // 🫴 ¡te enredó! (esta línea la escribió Mathias)
+    if (dist < ROSA.lanza && r.descanso <= 0) { r.modo = 'lanzar'; r.brazo = 0; r.punta = { x: r.x, z: r.z }; r.vel = 0; return 'lanza'; }   // 🩷 ¡te lanza el brazo!
     mover(r, dt, j.x, j.z, ROSA.arrastra, false);
     return null;
   }
@@ -401,6 +422,17 @@ function rumbo(r, meta, azar) {
   if (!r.via) r.objetivo = null;   // (no encontró por dónde: probará otro lugar)
   return r.via || { x: r.x, z: r.z };
 }
+
+// 💪 FORCEJEAR (idea de Mathias): cuando el brazo de Rosa te atrapa, NO te come de una. Tienes que apretar L (o tocar el
+// botón) 10 veces antes de que se acabe el tiempo para soltarte. Si no alcanzas… te come
+export const FORCEJEO = { veces: 10, tiempo: 2.5, descansoRosa: 4 };
+export const nuevoForcejeo = () => ({ t: 0, apretadas: 0 });
+// Cada apretada de L. Devuelve 'suelta' si con esa ya llegaste a 10
+export function apretarL(f) { f.apretadas++; return f.apretadas >= FORCEJEO.veces ? 'suelta' : null; }
+// Cada cuadro. Devuelve 'come' si se acabó el tiempo sin soltarte
+export function tickForcejeo(f, dt) { f.t += dt; return f.apretadas < FORCEJEO.veces && f.t >= FORCEJEO.tiempo ? 'come' : null; }
+// Te soltaste: Rosa recoge el brazo y descansa un rato (para que alcances a escapar)
+export function soltarDeRosa(r) { r.modo = 'recoger'; r.descanso = FORCEJEO.descansoRosa; }
 
 // 🖥️ LOS MINIJUEGOS: cada uno está en una computadora vieja, escondida adentro de un edificio
 export const MINIJUEGOS = [{ id: 'yellow', edificio: 'B-08' }, { id: 'papeles', edificio: 'B-15' }];   // (el B-15 lo eligió Mathias)

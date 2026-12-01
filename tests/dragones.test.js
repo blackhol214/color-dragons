@@ -237,3 +237,12 @@ describe('🚪 las puertas cerradas tapan la vista (bug que encontró Mathias)',
     expect(teVePuertas(yellow, yo, def, puertasCerradas([yellow, yo]))).toBe(false);                         // te alejaste: se cerró
   });
 });
+
+describe('🚪 el armario de Yellow (idea de Mathias)', () => {
+  // Red (ciego) choca contigo: en tu caja te atrapa igual, pero en el armario con la puerta cerrada NO
+  const red = () => { const d = nuevosDragones().find(q => q.id === 'red'); d.x = 10; d.y = 0; d.z = 18; d.modo = 'pasear'; d.espera = 0; d.ruta = []; return d; };
+  const atrapa = oculto => { const d = red(); return tickDragones([d], [{ id: 'yo', x: 10.5, y: 0, z: 18, oculto }], 0.05).some(e => e.tipo === 'atrapado'); };
+  it('sin esconderte, Red te atrapa', () => expect(atrapa(0)).toBe(true));
+  it('en tu caja, Red te atrapa igual (es ciego: te encuentra al tacto)', () => expect(atrapa(1)).toBe(true));
+  it('🟥 en el armario con la puerta cerrada, Red NO te atrapa', () => expect(atrapa(2)).toBe(false));
+});

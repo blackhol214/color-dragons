@@ -100,5 +100,5 @@ export const subirCamara = (inclinacion, direccion, dt, vel = 1.4) => Math.min(C
 export function distanciaCamara(cerca, quiere, actual, dt) {
   const meta = cerca < quiere ? Math.max(0.2, cerca - 0.5) : quiere;   // (arreglos de Mathias: 1.2 → 0.2, y medio metro de espacio antes de la pared)
   if (meta < actual) return meta;                                       // (arreglo de Mathias: hay pared → se acerca AL TIRO)
-  return actual + (meta - actual) * Math.min(1, dt * 4);                // sin pared: se aleja despacio
+  return actual + (meta - actual) * Math.min(1, dt * 7);                // sin pared: se aleja (rápido, pero suave)
 }

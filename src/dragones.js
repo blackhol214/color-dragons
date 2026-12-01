@@ -18,6 +18,7 @@ export const HAMBRE = { min: 30, max: 40, buscando: 40, comiendo: 4 };
 
 // camina / corre: metros por segundo (tú corres a 12) · vista: hasta dónde ve · piso: en qué piso vive
 // ciego: no ve (nunca corre), camina lento y a veces se para a tantear con los brazos. Si te choca, te lleva… ¡aunque estés en tu caja!
+// (pero NO si estás en el armario con la puerta cerrada: oculto = 2. Idea de Mathias)
 export const DRAGONES = [
   { id: 'red', nombre: 'Red', piso: 0, casa: 'centerLab', inicio: { x: 10, z: 18 }, camina: 1.7, corre: 1.7, vista: 0, ciego: true, alcance: 2 },   // mide 4 m (el doble que tú): sus brazos llegan más lejos
   { id: 'white', nombre: 'White', piso: -7, casa: 'greyCove', inicio: { x: -44.2, z: -24.2 }, camina: 3, corre: 8.5, vista: 20 },   // aparece en sus mesas
@@ -322,7 +323,7 @@ export function tickDragones(dragones, jugadores, dt, azar = Math.random, mundo 
     for (const j of jugadores) {
       const sj = salaEn(j.x, j.y, j.z);
       if (sj && REFUGIOS.includes(sj.id)) continue;   // en un refugio nadie te atrapa
-      if ((!j.oculto || def.ciego) && Math.abs(j.y - d.y) < 2.5 && Math.hypot(j.x - d.x, j.z - d.z) < (def.alcance || ATRAPA)) {
+      if ((!j.oculto || (def.ciego && j.oculto !== 2)) && Math.abs(j.y - d.y) < 2.5 && Math.hypot(j.x - d.x, j.z - d.z) < (def.alcance || ATRAPA)) {
         eventos.push({ tipo: 'atrapado', dragon: d.id, jugador: j.id });
         d.modo = 'pasear'; d.objetivo = null; d.ruta = []; d.espera = 2.5;
       }
