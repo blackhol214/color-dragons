@@ -263,6 +263,23 @@
   #guia button:focus-visible { outline:3px solid #1e6bff; outline-offset:2px; }
   #guiaCerrar { position:absolute; right:8px; top:8px; width:28px; height:28px; padding:0 !important; }
   @media (pointer:coarse) { #guia { bottom:auto; top:calc(150px + env(safe-area-inset-top,0px)); font-size:14px; } }
+  /* 🎨 El menú del bot de texturas (Shift): grande y llamativo, estilo cómic */
+  #texMenu { position:fixed; inset:0; z-index:26; display:grid; place-items:center; padding:16px; background:radial-gradient(circle, rgba(255,214,10,.25), rgba(10,10,30,.7)); }
+  #texMenu .caja { width:min(720px, 100%); max-height:calc(100% - 20px); overflow:auto; box-sizing:border-box; padding:18px 18px 20px; border:4px solid #111; border-radius:20px; background:#fff7d6; box-shadow:8px 8px 0 #111; transform:rotate(-1deg); }
+  #texMenu h2 { margin:0; font:italic 900 34px/1 "Arial Black", Impact, sans-serif; color:#ff5fa2; letter-spacing:.04em; text-shadow:-2px -2px 0 #111, 2px -2px 0 #111, -2px 2px 0 #111, 2px 2px 0 #111, 0 4px 0 #111; }
+  #texMenu p { margin:6px 0 14px; font:700 14px system-ui, sans-serif; color:#3b2a6b; }
+  #texMenu .cartas { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:14px; }
+  #texMenu .carta { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 8px 12px; border:3px solid #111; border-radius:14px; background:#fff; box-shadow:4px 4px 0 #111; cursor:pointer; transform:rotate(var(--r, -2deg)); transition:transform .08s; font:inherit; color:#111; touch-action:manipulation; }
+  #texMenu .carta:nth-child(even) { --r:2deg; }
+  #texMenu .carta:hover { transform:rotate(var(--r)) scale(1.06); }
+  #texMenu .carta.puesto { background:#ffd60a; box-shadow:4px 4px 0 #111, 0 0 0 4px #ff5fa2; }
+  #texMenu .carta canvas { width:88px; height:88px; border:3px solid #111; border-radius:12px; image-rendering:auto; }
+  #texMenu .carta.pixel canvas { image-rendering:pixelated; }
+  #texMenu .carta b { font:italic 900 16px/1 "Arial Black", Impact, sans-serif; text-transform:uppercase; }
+  #texMenu .carta small { font:600 12px/1.2 system-ui, sans-serif; color:#4a3f7a; text-align:center; }
+  #texMenu .carta kbd { position:absolute; left:-10px; top:-10px; width:28px; height:28px; display:grid; place-items:center; border:3px solid #111; border-radius:50%; background:#5fe0b7; font:900 15px system-ui, sans-serif; }
+  #texBtn.btnComic { --c:#ff5fa2; --r:-3deg; position:fixed; right:16px; bottom:calc(448px + env(safe-area-inset-bottom,0px)); z-index:15; display:none; }
+  @media (pointer:coarse) { #texBtn.btnComic { display:inline-flex; } }
 </style>
 </head>
 <body>
@@ -295,6 +312,12 @@
   </div>
 </div>
 <button type="button" id="saveBtn" data-t="ui.guardar">GUARDAR</button>
+<div id="texMenu" hidden role="dialog" aria-modal="true" aria-labelledby="texTitulo"><div class="caja">
+  <h2 id="texTitulo">TEXTURAS</h2>
+  <p>El bot de texturas cambia cómo se ve TODO el mundo (el juego sigue igual). Elige con 1-6 o tocando · Shift o Esc para cerrar</p>
+  <div class="cartas" id="texCartas"></div>
+</div></div>
+<button type="button" id="texBtn" class="btnComic" aria-label="Texturas"><span class="ico" data-ico="pincel"></span><span class="etq">Texturas</span></button>
 <button type="button" id="guiaBtn" class="btnComic"><span class="ico" data-ico="robot"></span><span class="etq" data-t="ui.guia">Guía</span></button>
 <button type="button" id="cajaBtn" class="btnComic" hidden><span class="ico" data-ico="caja"></span><span class="etq">Caja</span></button>
 <button type="button" id="usarBtn" class="btnComic" hidden><span class="ico" data-ico="mano"></span><span class="etq">Usar</span></button>
@@ -357,6 +380,7 @@ import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, ve
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=26';
 import * as F from './src/fiesta.js?v=22';
 import * as DN from './src/debug.js?v=15';
+import { PACKS, leerPack, packDeTecla, aplicarPack, lienzoMuestra } from './src/texturas.js?v=6';
 import * as MJ from './src/minijuegos.js?v=4';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
@@ -442,6 +466,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     robot: 'M5 8h14v11H5z M12 8V4.5 M12 3.5h.01 M9.5 13h.01 M14.5 13h.01 M9.5 16h5 M3 12v3 M21 12v3',
     saltar: 'M12 21V9 M6 14l6-6 6 6 M5 4h14',
     saltarEscena: 'M4 6l7 6-7 6z M12 6l7 6-7 6z M21 5v14',
+    pincel: 'M14 4l6 6-8 8-6-6z M6 12l-2.5 2.5a2.5 2.5 0 0 0 0 3.5l.5.5a2.5 2.5 0 0 0 3.5 0L10 16',
   };
   const svgIcono = nombre => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONOS[nombre] || ''}"/></svg>`;
   const sinEmoji = t => String(t).replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').trim();
@@ -1227,6 +1252,8 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (!codigoPanel.hidden) { teclaCodigo(e); return; }   // 🔐 escribiendo el código secreto
     if (minijuego) { teclaMinijuego(e, true); return; }    // 🕹️ jugando en la computadora vieja
     if (forcejeo) { if (e.code === 'KeyL' && !e.repeat) apretarForcejeo(); return; }   // 💪 ¡atrapado por Rosa: aprieta L!
+    if (!texMenuEl.hidden) { texturasTecla(e); return; }   // 🎨 con el menú de texturas abierto, las teclas son para elegir
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) { abrirTexturas(true); return; }   // 🎨 Shift: el menú del bot de texturas
     keys[e.code] = true;
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (fantasma && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE')) { cambiarFantasma(e.code === 'KeyQ' ? -1 : 1); return; }   // 👻 Q / E: ir junto a un amigo (de fantasma no puedes usar nada)
@@ -1599,6 +1626,91 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   document.getElementById('guiaQue').addEventListener('click', e => { guiaDecir('guiaQue'); e.currentTarget.blur(); });
   document.getElementById('guiaColor').addEventListener('click', e => { guiaCambiarColor(); e.currentTarget.blur(); });
   document.getElementById('guiaCerrar').addEventListener('click', () => { guiaEl.hidden = true; });
+  // 🎨 EL BOT DE TEXTURAS (diseño de Mathias): otro bot, que flota al otro lado del bot guía. Es una CAJA DE CARTÓN
+  // con manchas de pintura encima (que chorrean por los lados). Con Shift abre su menú.
+  const botTex = (() => {
+    const L = 0.6, PINTURAS = ['#ff5fa2', '#ffd60a', '#3d8bff', '#5fe0b7', '#b07cff', '#ff8a3d'];
+    const cara = arriba => {   // el dibujo de una cara: cartón, cinta y pintura (arriba: manchas grandes · a los lados: chorreones)
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+      // cartón como la foto de Mathias: café clarito parejo, bordes un poquito más oscuros y una etiquetita
+      const fondo = g.createRadialGradient(64, 64, 20, 64, 64, 95); fondo.addColorStop(0, '#d2a56d'); fondo.addColorStop(1, '#b88a52');
+      g.fillStyle = fondo; g.fillRect(0, 0, 128, 128);
+      if (!arriba) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(16, 74, 26, 30); }   // la etiquetita
+      else { g.strokeStyle = 'rgba(110,75,40,0.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); }   // la raya donde se juntan las tapas
+      const r = (() => { let n = arriba ? 7 : 3; return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; })();
+      for (let i = 0; i < (arriba ? 6 : 3); i++) {
+        g.fillStyle = PINTURAS[Math.floor(r() * PINTURAS.length)];
+        const x = 10 + r() * 108, y = arriba ? 10 + r() * 108 : 0, rad = arriba ? 12 + r() * 14 : 7 + r() * 6;
+        if (arriba) {   // una mancha con gotitas alrededor
+          g.beginPath(); for (let k = 0; k < 14; k++) { const ang = (k / 14) * Math.PI * 2, rr = rad * (0.7 + r() * 0.5); g.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); } g.fill();
+          for (let k = 0; k < 4; k++) { const ang = r() * Math.PI * 2, rr = rad + 4 + r() * 8; g.beginPath(); g.arc(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr, 1.5 + r() * 2.5, 0, Math.PI * 2); g.fill(); }
+        } else {        // un chorreón que baja desde arriba
+          const largo = 25 + r() * 60; g.fillRect(x - rad / 2, 0, rad, largo); g.beginPath(); g.arc(x, largo, rad / 2 + 1, 0, Math.PI * 2); g.fill();
+        }
+      }
+      const t = new THREE.CanvasTexture(c); return new THREE.MeshLambertMaterial({ map: t });
+    };
+    const lado = cara(false), arriba = cara(true), abajo = new THREE.MeshLambertMaterial({ color: 0x9a6a3a });
+    const g = new THREE.Group();
+    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(L, L * 0.85, L), [lado, lado, arriba, abajo, lado, lado]);
+    g.add(cuerpo);
+    for (const ex of [-0.13, 0.13]) { const e = new THREE.Mesh(eyeGeo, eyeMat); e.scale.set(0.6, 0.6, 0.3); e.position.set(ex, 0.04, L / 2 + 0.01); cuerpo.add(e); }
+    const tapas = [];   // las dos tapas de arriba, abiertitas (se mueven como si hablara)
+    for (const sx of [-1, 1]) {
+      const bis = new THREE.Group(); bis.position.set(sx * L / 2, L * 0.425, 0);
+      const tapa = new THREE.Mesh(new THREE.BoxGeometry(L / 2, 0.02, L * 0.98), lado); tapa.position.x = -sx * L / 4; bis.add(tapa);
+      bis.rotation.z = sx * 0.5; cuerpo.add(bis); tapas.push({ bis, sx });
+    }
+    g.visible = false; scene.add(g);
+    return { obj: g, cuerpo, tapas, t: 0 };
+  })();
+  let packTex = 'normal';
+  try { packTex = leerPack(localStorage.getItem('color-dragons:textura')); } catch (e) {}
+  const texMenuEl = document.getElementById('texMenu'), texCartas = document.getElementById('texCartas');
+  texCartas.innerHTML = PACKS.map((p, i) => `<button type="button" class="carta ${p.id}" data-pack="${p.id}"><kbd>${i + 1}</kbd><span class="muestra"></span><b>${p.nombre}</b><small>${p.desc}</small></button>`).join('');
+  for (const b of texCartas.querySelectorAll('.carta')) {
+    b.querySelector('.muestra').replaceWith(lienzoMuestra(b.dataset.pack));
+    b.addEventListener('click', () => ponerTextura(b.dataset.pack));
+  }
+  function pintarMenuTexturas() { for (const b of texCartas.querySelectorAll('.carta')) b.classList.toggle('puesto', b.dataset.pack === packTex); }
+  function ponerTextura(id, aviso = true) {
+    packTex = leerPack(id);
+    try { localStorage.setItem('color-dragons:textura', packTex); } catch (e) {}
+    aplicarPack(scene, packTex);   // 📢 el mensaje a todos
+    pintarMenuTexturas();
+    if (aviso) showToast(`Texturas: ${PACKS.find(p => p.id === packTex).nombre}`, false, 1400);
+  }
+  function abrirTexturas(on) {
+    texMenuEl.hidden = !on;
+    if (on) { pintarMenuTexturas(); for (const k in keys) keys[k] = false; if (isLocked()) document.exitPointerLock(); }
+  }
+  function texturasTecla(e) {
+    if (e.repeat) return;
+    if (e.code === 'Escape' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { abrirTexturas(false); return; }
+    const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), id = n && packDeTecla(+n[1]);
+    if (id) ponerTextura(id);
+  }
+  texMenuEl.addEventListener('click', e => { if (e.target === texMenuEl) abrirTexturas(false); });   // tocar afuera de la caja también cierra
+  let texCada = 0;
+  function updateBotTex(dt) {
+    texCada -= dt;
+    if (texCada <= 0) { texCada = 1; aplicarPack(scene, packTex); }   // cada segundo: los objetos nuevos también reciben el mensaje
+    const b = botTex, k = 1;
+    b.obj.visible = guiaVisible;   // aparece y se esconde junto con el bot guía (tecla H)
+    if (!guiaVisible) { b.t = 0; return; }
+    b.t += dt;
+    // Flota JUNTO al bot guía (que va detrás de ti), un poquito a un lado, subiendo y bajando al revés que él
+    const meta = new THREE.Vector3(ps.pos.x - Math.sin(ps.facing) * 1.0 + Math.cos(ps.facing) * 1.0, ps.pos.y + 2.6 + Math.sin(b.t * 2.5 + Math.PI) * 0.12, ps.pos.z - Math.cos(ps.facing) * 1.0 - Math.sin(ps.facing) * 1.0);
+    if (b.t <= dt || b.obj.position.distanceTo(meta) > 25) b.obj.position.copy(meta);
+    else b.obj.position.lerp(meta, Math.min(1, dt * 5));
+    b.obj.scale.setScalar(k);
+    b.obj.rotation.y = ps.facing + Math.sin(b.t * 1.3) * 0.25;
+    b.cuerpo.rotation.z = Math.sin(b.t * 2) * 0.08;   // se tambalea un poquito
+    for (const tp of b.tapas) tp.bis.rotation.z = tp.sx * (0.5 + Math.sin(b.t * 3 + tp.sx) * 0.25);   // las tapas aletean
+  }
+  ponerTextura(packTex, false);
+  if (/[?&]debug\b/.test(location.search)) window.cdTex = { scene, ponerTextura };   // (para probar)
+  document.getElementById('texBtn').addEventListener('click', e => { abrirTexturas(true); e.currentTarget.blur(); });
   const guiaMeta = new THREE.Vector3();
   function updateGuia(dt) {
     if (!guiaVisible) return;
@@ -4416,7 +4528,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       if (firstPerson) fpPitch = Math.min(1.3, Math.max(-1.3, fpPitch - camJoy.y * 1.6 * sg * dt));
       else camPitch = Math.min(1.2, Math.max(0.1, camPitch + camJoy.y * 1.2 * sg * dt));
     }
-    const busy = !loginEl.hidden || !!escondido || !!susto || aturdido > 0 || !!minijuego || !!forcejeo || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
+    const busy = !loginEl.hidden || !texMenuEl.hidden || !!escondido || !!susto || aturdido > 0 || !!minijuego || !!forcejeo || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
     if (busy) fx = fz = 0; // eligiendo usuario (o metido en el armario) no te mueves
     const len = Math.hypot(fx, fz);
     let moving = false;
@@ -4464,6 +4576,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (ps.pos.y < PISO_SUBSUELO - 15) { ps.pos.set(spawn.x, spawn.y, spawn.z); ps.vel.set(0, 0, 0); showToast(tr('toast.caiste'), true); }
     bendState(ps, dt);
     updateGuia(dt);
+    updateBotTex(dt);
     updateRed(dt);
     updateEscondites(dt);
     moverCaja(miCaja, enCaja, moving, dt, t);
