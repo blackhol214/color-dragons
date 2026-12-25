@@ -6,10 +6,10 @@
 //  · Three.js (los gráficos) viene de otro sitio, pero con su versión en la dirección (r128): también se guarda.
 //  · Nada más: ni el WebSocket de los amigos, ni otros sitios.
 // VERSION: cámbiala cuando cambies ESTE archivo (así la compu ve que hay un service worker nuevo)
-const VERSION = '2026-11-15-pwa';
+const VERSION = '2026-12-25-azul';
 const CACHE = 'color-dragons-' + VERSION;
 const THREE_JS = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-const GUARDAR = ['./', './manifest.webmanifest', './iconos/icono-192.png', './iconos/icono-512.png'];
+const GUARDAR = ['./', './manifest.webmanifest', './iconos/azul-192.png', './iconos/azul-512.png'];
 
 self.addEventListener('install', e => {
   // (si algo falla al guardar, igual se instala: el juego sigue cargando desde internet)

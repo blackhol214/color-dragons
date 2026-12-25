@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { huellaDe, hayVersionNueva } from '../src/pwa.js';
 
@@ -28,8 +28,8 @@ describe('📦 el service worker (jugar sin internet)', () => {
   });
   it('los archivos con versión, los íconos y el manifest los guarda', () => {
     expect(contesta(sw, `${ORIGEN}/color-dragons/src/logic.js?v=18`)).toBe(true);
-    expect(contesta(sw, `${ORIGEN}/color-dragons/iconos/icono-192.png`)).toBe(true);
-    expect(contesta(sw, `${ORIGEN}/color-dragons/manifest.webmanifest?v=2`)).toBe(true);
+    expect(contesta(sw, `${ORIGEN}/color-dragons/iconos/azul-192.png`)).toBe(true);
+    expect(contesta(sw, `${ORIGEN}/color-dragons/manifest.webmanifest?v=3`)).toBe(true);
   });
   it('three.js (de otro sitio, pero con versión fija) también', () => expect(contesta(sw, 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')).toBe(true));
   it('NO toca: el WebSocket de los amigos, otros sitios, archivos sin versión ni pedidos que no son GET', () => {
@@ -52,4 +52,18 @@ describe('🆕 el aviso de versión nueva', () => {
     expect(hayVersionNueva('abc', 'abc')).toBe(false);
   });
   it('sin internet (no hay huella nueva) no avisa nada', () => { expect(hayVersionNueva('abc', null)).toBe(false); expect(hayVersionNueva(null, 'abc')).toBe(false); });
+});
+
+// (idea de Mathias) Si falta UN archivo de la lista, addAll no guarda ninguno y el juego no abre sin internet
+describe('📦 lo que se guarda para jugar sin internet', () => {
+  const raiz = new URL('../', import.meta.url);
+  it('cada archivo de la lista GUARDAR existe', () => {
+    const lista = [...readFileSync(new URL('sw.js', raiz), 'utf8').match(/const GUARDAR = \[(.*?)\]/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+    expect(lista.length).toBeGreaterThan(0);
+    expect(lista.filter(f => !existsSync(new URL(f, raiz)))).toEqual([]);   // los que faltan: ninguno
+  });
+  it('cada ícono del manifest existe', () => {
+    const { icons } = JSON.parse(readFileSync(new URL('manifest.webmanifest', raiz), 'utf8'));
+    expect(icons.map(i => i.src.split('?')[0]).filter(f => !existsSync(new URL(f, raiz)))).toEqual([]);
+  });
 });
