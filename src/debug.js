@@ -490,3 +490,85 @@ export function tickExpulsion(d, dt) {
   if (k >= 1) { d.expulsion = null; d.y = 0; return false; }
   return true;
 }
+
+// 🟢 VERDE, la marioneta de trapo (cerebro diseñado por Mathias). PASEA por las calles.
+//   por siempre: si <distancia a Jugador < 2> → te COME · si no, si <estás en su campo de vista> → escupe plasma MIENTRAS CAMINA
+// Cada bola deja una mancha GRANDE, que es como una mina: si nadie la pisa, espera casi toda la noche. Cuando la pisas,
+// Verde se ALERTA (sabe dónde estás y escupe más rápido) y a esa mancha le quedan 90 segundos. Solo frena ADENTRO de la mancha.
+export const VERDE = {
+  come: 2,          // metros: más cerca que esto, te come
+  camina: 3,        // m/s paseando…
+  caminaAlerta: 5,  // …y cuando está alertado va hacia ti (tú corres a 12, o a 6 en una mancha)
+  vista: 24,        // hasta dónde te ve
+  campo: 75,        // grados que ve hacia cada lado de donde camina (¡por la espalda no te ve!)
+  cadencia: 3,      // segundos entre escupidas…
+  cadenciaAlerta: 1.3,   // …y cuando está alertado
+  carga: 0.6,       // segundos con la boca abierta antes de escupir (¡tu aviso!)
+  alerta: 8,        // segundos que dura alertado
+  bolaVel: 13,      // m/s que vuela la bola
+  mancha: 3,        // radio de la mancha (6 metros de lado a lado)
+  espera: 300,      // segundos que dura una mancha que nadie pisa (la noche son 360)
+  pisada: 90,       // segundos que le quedan desde que la pisas
+  frena: 0.5,       // adentro de la mancha vas a la mitad de velocidad
+  maximo: 24,       // nunca hay más manchas que estas
+};
+export const nuevoVerde = (x = 362, z = 7) => ({ x, z, y: 0, rot: 0, vel: 0, objetivo: null, via: null, trabado: 0, modo: 'pasear', t: 0, espera: 1, alerta: 0, destino: null, bolas: [], manchas: [], frenado: false });
+// ¿Te ve? Tienes que estar cerca, sin paredes en el medio y DELANTE de él. Alertado mira para todos lados
+export function verdeTeVe(v, j) {
+  const dx = j.x - v.x, dz = j.z - v.z;
+  if (j.oculto || Math.hypot(dx, dz) > VERDE.vista || cruzaEdificio(v.x, v.z, j.x, j.z) || edificioEn(j.x, j.z) !== edificioEn(v.x, v.z)) return false;
+  if (v.alerta > 0) return true;
+  const giro = Math.atan2(dx, dz) - v.rot;
+  return Math.abs(Math.atan2(Math.sin(giro), Math.cos(giro))) < VERDE.campo * Math.PI / 180;
+}
+// Cada cuadro. j.aire: true si estás saltando (así no pisas). Devuelve 'come', 'alerta', 'escupe', 'cae' o null.
+// Y deja en v.frenado si estás adentro de una mancha
+export function tickVerde(v, dt, j, azar = Math.random) {
+  let ev = null;
+  if (v.alerta > 0) v.alerta = Math.max(0, v.alerta - dt);
+  // 1) las bolas que van volando: cuando caen, dejan una mancha
+  for (const b of v.bolas) b.t += dt;
+  for (const b of v.bolas.filter(q => q.t >= q.dura)) {
+    ev = 'cae';
+    if (v.manchas.some(m => Math.hypot(m.x - b.x1, m.z - b.z1) < 1.5)) continue;   // (ya había una ahí)
+    v.manchas.push({ x: b.x1, z: b.z1, pisada: false, vida: VERDE.espera });
+    if (v.manchas.length > VERDE.maximo) v.manchas.shift();
+  }
+  v.bolas = v.bolas.filter(b => b.t < b.dura);
+  // 2) las manchas: esperan… hasta que pisas una
+  v.frenado = false;
+  const enElPiso = !j.aire && !edificioEn(j.x, j.z);
+  for (const m of v.manchas) {
+    m.vida -= dt;
+    if (!enElPiso || Math.hypot(j.x - m.x, j.z - m.z) > VERDE.mancha) continue;
+    v.frenado = true;
+    if (!m.pisada) { m.pisada = true; m.vida = VERDE.pisada; v.alerta = VERDE.alerta; v.espera = Math.min(v.espera, 0.3); ev = 'alerta'; }
+  }
+  v.manchas = v.manchas.filter(m => m.vida > 0);
+  if (v.expulsion) { tickExpulsion(v, dt); return ev; }   // 🚀 (estabas jugando un minijuego: sale volando lejos)
+  // 3) el cerebro de Mathias: ¿comer o escupir?
+  if (!j.oculto && Math.hypot(j.x - v.x, j.z - v.z) < VERDE.come && edificioEn(j.x, j.z) === edificioEn(v.x, v.z)) return 'come';
+  v.espera -= dt;
+  if (v.modo === 'cargar') {
+    v.t += dt;
+    if (v.t >= VERDE.carga) {
+      const d = v.destino, largo = Math.hypot(d.x - v.x, d.z - v.z);
+      v.bolas.push({ x0: v.x, z0: v.z, x1: d.x, z1: d.z, alto: 1.5 + largo * 0.12, t: 0, dura: Math.max(0.35, largo / VERDE.bolaVel) });
+      v.modo = 'pasear'; v.espera = v.alerta > 0 ? VERDE.cadenciaAlerta : VERDE.cadencia;
+      ev = ev || 'escupe';
+    }
+  } else if (v.espera <= 0 && verdeTeVe(v, j)) { v.modo = 'cargar'; v.t = 0; v.destino = { x: j.x, z: j.z }; }
+  // 4) y nunca deja de caminar: pasea por las calles, o va hacia ti si está alertado
+  const teBusca = v.alerta > 0 && !j.oculto && !edificioEn(j.x, j.z);
+  if (teBusca) v.objetivo = { x: j.x, z: j.z };
+  else if (!v.objetivo || Math.hypot(v.objetivo.x - v.x, v.objetivo.z - v.z) < 1.5) { v.objetivo = puntoEnCalle(azar); v.via = null; }
+  const p = rumbo(v, v.objetivo, azar);
+  mover(v, dt, p.x, p.z, teBusca ? VERDE.caminaAlerta : VERDE.camina, false);
+  if (!v.objetivo) v.via = null;
+  return ev;
+}
+// Dónde va una bola ahora (sale de la boca, sube y cae)
+export function lugarBola(b) {
+  const k = Math.min(1, b.t / b.dura);
+  return { x: b.x0 + (b.x1 - b.x0) * k, y: 1.75 * (1 - k) + Math.sin(k * Math.PI) * b.alto, z: b.z0 + (b.z1 - b.z0) * k };
+}
