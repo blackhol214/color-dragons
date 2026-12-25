@@ -276,6 +276,16 @@ function animarGrey(c, dt, t, paso, correr) {
 }
 
 // ==================== 🟡 YELLOW: una bola con 3 patitas, ojos enormes y alitas que aletean (sin volar) ====================
+// 🦇 Alitas de murciélago: una figura con picos, una de cada lado (las usan Yellow y Rosa). Aletean girando su bisagra (bis)
+export function crearAlitas(padre, material, x, y, z, tam = 1) {
+  const forma = new THREE.Shape();
+  forma.moveTo(0, 0); forma.lineTo(0.55, 0.35); forma.lineTo(0.5, 0.05); forma.lineTo(0.38, 0.12); forma.lineTo(0.3, -0.08); forma.lineTo(0.15, 0.02); forma.lineTo(0, -0.12);
+  return [-1, 1].map(lado => {
+    const bis = grupo(lado * x, y, z, padre); bis.scale.setScalar(tam);
+    const m = malla(new THREE.ShapeGeometry(forma), material, 0, 0, 0, bis); m.scale.x = lado;
+    return { bis, lado };
+  });
+}
 function crearYellow() {
   const amarillo = lam(0xc9ad3a), oscuro = lam(0x9a8226), ala = lam(0xb59a2e, { side: THREE.DoubleSide });
   const obj = new THREE.Group(), cuerpo = grupo(0, 0, 0, obj);
@@ -290,15 +300,7 @@ function crearYellow() {
   }
   // Púas en la cabeza
   for (const [x, z, rz] of [[-0.2, 0.1, 0.4], [0, 0.05, 0], [0.2, 0.1, -0.4]]) { const c = malla(new THREE.ConeGeometry(0.1, 0.3, 4), oscuro, x, 0.82, z, bola); c.rotation.z = rz; }
-  // Alitas de murciélago (pequeñas): una figura con picos
-  const forma = new THREE.Shape();
-  forma.moveTo(0, 0); forma.lineTo(0.55, 0.35); forma.lineTo(0.5, 0.05); forma.lineTo(0.38, 0.12); forma.lineTo(0.3, -0.08); forma.lineTo(0.15, 0.02); forma.lineTo(0, -0.12);
-  const alas = [];
-  for (const sx of [-1, 1]) {
-    const bis = grupo(sx * 0.55, 0.55, -0.15, bola);
-    const m = malla(new THREE.ShapeGeometry(forma), ala, 0, 0, 0, bis); m.scale.x = sx;
-    alas.push({ bis, lado: sx });
-  }
+  const alas = crearAlitas(bola, ala, 0.55, 0.55, -0.15);
   // 3 patas: dos adelante y una atrás
   const patas = [];
   for (const [x, z, fase] of [[-0.35, 0.28, 0], [0.35, 0.28, Math.PI * 2 / 3], [0, -0.4, Math.PI * 4 / 3]]) {

@@ -291,7 +291,7 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       if (!abre) { tono(g, t + 0.2, { onda: 'triangle', frecs: [180, 120], dur: 0.15, vol: 0.5, ataque: 0.002 }); tono(g, t + 0.2, { onda: 'square', frecs: [620], dur: 0.05, vol: 0.08, ataque: 0.001 }); }
       setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 1200);
     },
-    // 🕹️ Sonidos cortitos: 'salto' (bup que sube), 'comida' (dos notitas), 'puerta' (acorde), 'gano' (fanfarria), 'portal' (el de 04)
+    // 🕹️ Sonidos cortitos: 'salto' (bup que sube), 'comida' (dos notitas), 'puerta' (acorde), 'gano' (fanfarria), 'portal' (el de 40)
     bip(tipo) {
       if (ctx.state !== 'running') return;
       const t = ahora() + 0.005, sq = (f, d, at = 0, v = 0.12) => tono(busEfectos, t + at, { onda: 'square', frecs: f, dur: d, vol: v, ataque: 0.003 });

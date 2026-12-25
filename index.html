@@ -208,7 +208,7 @@
   #minijuego button { border:0; border-radius:10px; padding:8px 12px; background:#4a4436; color:#fff; font:700 15px system-ui, sans-serif; cursor:pointer; touch-action:manipulation; }
   #minijuego .tactil { display:none; gap:8px; }
   #minijuego .tactil button { min-width:56px; height:48px; font-size:22px; }
-  /* 🌀 El portal de 04: un destello magenta y negro que se cierra */
+  /* 🌀 El portal de 40: un destello magenta y negro que se cierra */
   #portalFlash { position:fixed; inset:0; z-index:39; pointer-events:none; background:radial-gradient(circle, #000 0 30%, #2a0026 60%, #000); animation:portalCierra .8s ease-in forwards; }
   #portalFlash[hidden] { display:none; }
   @keyframes portalCierra { from { opacity:1; transform:scale(1.4) rotate(0deg); } to { opacity:0; transform:scale(.2) rotate(270deg); } }
@@ -374,13 +374,13 @@ import { subirCamara, alLado, moveAndCollide, squashStretch, rumboDeMovimiento, 
 import { PUERTO, leerSala, ENVIOS_POR_SEGUNDO, nuevoSuavizador, agregarMuestra, valoresEn, corto, acercarAngulo, piezasExplosion } from './src/red.js?v=20';
 import { SALAS, ESCOTILLAS, ESCONDITES, SPAWN, LOBBY_SPAWN, FIESTA_SPAWN, DEBUG_SPAWN, ALTO, ALTO_SUBSUELO, altoDe, puertaDe, PISO_PRINCIPAL, PISO_SUBSUELO, tramosDePared, salaEn, escotillaEn, esconditeCerca } from './src/laboratorio.js?v=21';
 import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones, PUERTAS_AUTO } from './src/dragones.js?v=24';
-import { crearDragon, animarDragon } from './src/criaturas.js?v=18';
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=49';   // (v=19: textos nuevos del 🔊 sonido)
+import { crearDragon, animarDragon, crearAlitas } from './src/criaturas.js?v=19';
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=51';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=26';
 import * as F from './src/fiesta.js?v=22';
-import * as DN from './src/debug.js?v=15';
-import { PACKS, leerPack, packDeTecla, aplicarPack, lienzoMuestra } from './src/texturas.js?v=7';
+import * as DN from './src/debug.js?v=20';
+import { PACKS, leerPack, packDeTecla, aplicarPack, lienzoMuestra } from './src/texturas.js?v=8';
 import * as MJ from './src/minijuegos.js?v=4';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
@@ -2123,7 +2123,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function updateSusto(dt) {
     if (!susto) return;
     susto.t += dt;
-    if (['cyan', 'azul', 'rosa'].includes(susto.id)) { if (susto.t > (susto.id === 'rosa' ? 2 : 1.3)) { terminarSusto(); lobbyGlitch(); } return; }   // 👾 los dragones beta: sin pagar, directo al lobby glitcheado   // 👾 los dragones beta: sin pagar, directo al lobby glitcheado   // 💻 Cyan: sin pagar, directo al lobby glitcheado
+    if (['cyan', 'azul', 'rosa'].includes(susto.id)) { if (susto.t > (susto.id === 'rosa' ? 1.4 : 1.3)) { terminarSusto(); lobbyGlitch(); } return; }   // 👾 los dragones beta: sin pagar, directo al lobby glitcheado   // 👾 los dragones beta: sin pagar, directo al lobby glitcheado   // 💻 Cyan: sin pagar, directo al lobby glitcheado
     if (susto.fase === 'susto' && susto.t > 1.3) {
       susto.fase = 'elegir';
       document.getElementById('perdisteTexto').textContent = tr('perdiste.texto', { nombre: susto.nombre, monedas: cuenta.monedas });
@@ -2167,14 +2167,13 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       mira = enMundo(c.cabeza); dist = 2.1;
       tiembla = t > 0.78 && t < 1.2 ? 0.16 : 0.02; negro = 0.85 * k(1, 1.2);
     } else if (id === 'rosa') {
-      // 🩷 Rosa: su brazo pegajoso se estira hasta ti y te ENREDA dando vueltas… y después te jala hacia su boca
+      // 🩷 Rosa: ya te arrastró con la lengua; quedas frente a su boca abierta… y te traga
       const yo = new THREE.Vector3(ps.pos.x, ps.pos.y, ps.pos.z);
-      const jala = k(1.0, 1.6);
-      yo.lerp(o.position, jala * 0.75);
-      brazoRosa(yo, Math.min(1, t / 0.9));
+      const jala = k(0.4, 0.95);
+      lenguaEnreda(yo);
       mira = enMundo(c.cara);
-      cam = new THREE.Vector3(yo.x - fx * 0.2, yo.y + 1.7, yo.z - fz * 0.2).lerp(mira, jala * 0.5);
-      tiembla = t > 0.9 ? 0.15 : 0.04; negro = k(1.6, 1.95);
+      cam = new THREE.Vector3(yo.x - fx * 0.2, yo.y + 1.7, yo.z - fz * 0.2).lerp(new THREE.Vector3(mira.x + fx * 0.25, mira.y, mira.z + fz * 0.25), jala);   // (entra derechito a la boca)
+      tiembla = t > 0.4 ? 0.15 : 0.04; negro = k(1.0, 1.3);
     } else if (id === 'azul') {
       // 💙 Azul: la cámara queda quieta y él viene a toda velocidad en su monociclo, con la sirena prendida… ¡PUM!
       c.sirenaMat.color.setHex(Math.floor(t * 10) % 2 ? 0xff2020 : 0x551111);
@@ -3496,11 +3495,8 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   // y Grey comiéndose un paquete de comida. Se sacan con la misma cámara que las fotos del álbum secreto (la primera vez que se necesitan)
   function fotoPeluche() {
     return sacarFoto((g, esc) => {
-      const c = crearDragon('yellow'); g.add(c.obj);
-      for (const p of c.patas) p.cadera.rotation.x = -1.35;      // sentado, con las patitas para adelante (como peluche)
-      c.bola.position.y = 0.62; c.bola.rotation.set(-0.1, 0, 0.12);   // la cabeza un poquito ladeada
-      for (const a of c.alas) a.bis.rotation.z = a.lado * -0.5;   // las alitas caídas, blanditas
-      const costura = new THREE.Mesh(new THREE.TorusGeometry(0.83, 0.025, 6, 40), new THREE.MeshLambertMaterial({ color: 0x8a6a20 })); costura.rotation.y = Math.PI / 2; c.bola.add(costura);   // la costura del peluche
+      const c = crearDragon('yellow'); c.obj.rotation.y = 0.35; g.add(c.obj);   // el Yellow de verdad, tal cual (idea de Mathias)…
+      aplicarPack(c.obj, 'peluche', true);                                       // …con la textura de peluche, solo para él
       const etiqueta = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ map: lienzo(128, 76, (q, w, h) => { q.fillStyle = '#fff'; q.fillRect(0, 0, w, h); q.fillStyle = '#d40000'; q.font = 'bold 34px monospace'; q.fillText('$9.99', 8, 50); }) }));
       etiqueta.position.set(0.75, 0.25, 0.75); etiqueta.rotation.z = -0.2; g.add(etiqueta);
       // la habitación (en el escenario, no en el encuadre): pared con papel tapiz, ventana de noche, cama y repisa
@@ -3731,9 +3727,9 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     k.estrellas.forEach((e, i) => { e.visible = a.modo === 'estrellado'; const an = t * 4 + i * 2.1; e.position.set(Math.cos(an) * 0.7, 3.3 + Math.sin(t * 6 + i) * 0.1, Math.sin(an) * 0.7); });
   }
   const ojoDelator = new THREE.MeshBasicMaterial({ color: 0xf4f6ff }), pupilaDelator = new THREE.MeshBasicMaterial({ color: 0x0a0a0a });   // (los 2 ojos que se ven aunque esté camuflado)
-  // 🌀 40 Y 04 (dibujo del cuaderno de Mathias): dos fantasmas TRANSPARENTES que flotan. 40 es negro y molesto, con 2 ojos redondos
-  // arriba. 04 es magenta y feliz, con 2 ojos puntiagudos arriba y púas en zigzag de un lado. Los dos: boca enorme con 3 colmillos
-  // Su boca es un vacío: por ahí te mete 04 y por ahí sales en 40
+  // 🌀 40 Y 04 (dibujo del cuaderno de Mathias): dos fantasmas TRANSPARENTES que flotan. 40 es negro y FELIZ, con 2 ojos redondos
+  // arriba. 04 es magenta y ENOJADO, con 2 ojos puntiagudos arriba y púas en zigzag de un lado. Los dos: boca enorme con UN colmillo
+  // Su boca es un vacío: por ahí te mete 40 y por ahí sales en 04
   function crearFantasmaPortal(es40) {
     const obj = new THREE.Group(); obj.visible = false; scene.add(obj);
     const cuerpo = new THREE.Group(); obj.add(cuerpo);
@@ -3745,24 +3741,24 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     for (const sx of [-1, 1]) {
       const ojo = es40 ? new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), ojoMat) : new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 12), ojoMat);
       if (es40) { ojo.scale.set(1, 1.25, 0.6); ojo.position.set(sx * 0.4, 2.78, 0.12); }
-      else { ojo.position.set(sx * 0.42, 2.9, 0.08); ojo.rotation.z = -sx * 0.3; ojo.scale.z = 0.55; }
+      else { ojo.position.set(sx * 0.42, 2.85, 0.08); ojo.rotation.z = -sx * 0.75; ojo.scale.z = 0.55; }
       cuerpo.add(ojo);
       const pupila = new THREE.Mesh(new THREE.SphereGeometry(es40 ? 0.11 : 0.08, 10, 8), pupilaMat);
       pupila.position.set(sx * (es40 ? 0.4 : 0.4), es40 ? 2.76 : 2.8, es40 ? 0.29 : 0.22); cuerpo.add(pupila);
     }
     if (!es40) for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.38, 4), mat); p.position.set(0.88, 1.1 + i * 0.3, -0.1); p.rotation.z = -Math.PI / 2 + (i % 2 ? 0.4 : -0.4); cuerpo.add(p); }   // púas en zigzag (de un solo lado)
-    // La boca es un VACÍO negro (como un hoyo), bien abierta: 04 (magenta) sonríe FELIZ y 40 (negro) está MOLESTO (puntas hacia abajo).
-    // Con 3 colmillos: 2 arriba y 1 abajo
+    // La boca es un VACÍO negro (como un hoyo), bien abierta: 40 (negro) sonríe FELIZ y 04 (magenta) está ENOJADO (puntas hacia abajo).
+    // Con un solo colmillo: el de 40 cuelga de arriba y el de 04 sale de abajo
     const tex = lienzo(160, 140, (g, w, h) => {
       g.clearRect(0, 0, w, h); g.fillStyle = '#000';
       // [orilla de arriba: desde, control, hasta] y [orilla de abajo: control]
-      const [a, ca, b, cb] = es40 ? [[4, 120], [80, -112], [156, 120], [80, 152]] : [[4, 14], [80, 2], [156, 14], [80, 258]];   // (¡casi toda la cara!)   // (Mathias: 40 molesto, 04 FELIZ; las dos bien abiertas)
+      const [a, ca, b, cb] = es40 ? [[4, 14], [80, 2], [156, 14], [80, 258]] : [[4, 120], [80, -112], [156, 120], [80, 152]];   // (¡casi toda la cara!)   // (Mathias: 40 FELIZ, 04 enojado; las dos bien abiertas)
       g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...ca, ...b); g.quadraticCurveTo(...cb, ...a); g.fill();
       // los colmillos, siguiendo la orilla de la boca (punto de una curva: t = 0..1)
       const curva = (p0, c, p1, t) => [(1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1]];
       g.fillStyle = '#fff';
-      for (const t of [0.3, 0.7]) { const [x, y] = curva(a, ca, b, t); g.beginPath(); g.moveTo(x - 13, y - 3); g.lineTo(x + 13, y - 3); g.lineTo(x, y + 34); g.fill(); }   // 2 arriba (cuelgan)
-      const [x, y] = curva(b, cb, a, 0.5); g.beginPath(); g.moveTo(x - 13, y + 3); g.lineTo(x + 13, y + 3); g.lineTo(x, y - 32); g.fill();                        // 1 abajo (para arriba)
+      if (es40) { const [x, y] = curva(a, ca, b, 0.5); g.beginPath(); g.moveTo(x - 12, y - 3); g.lineTo(x + 12, y - 3); g.lineTo(x, y + 28); g.fill(); }   // cuelga
+      else { const [x, y] = curva(b, cb, a, 0.5); g.beginPath(); g.moveTo(x - 12, y + 3); g.lineTo(x + 12, y + 3); g.lineTo(x, y - 28); g.fill(); }          // hacia arriba
     });
     const boca = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.75), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
     boca.position.set(0, 1.68, 0.8); cuerpo.add(boca);
@@ -3794,8 +3790,21 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     // Forma de BLOB (idea de Mathias): una gota grande de gelatina rosada, lisa y redondita, semitransparente (adentro se ve un
     // corazón más oscuro). Con su cara al frente y el brazo pegajoso larguísimo de un lado
     const baba = new THREE.MeshPhongMaterial({ color: 0xff78b8, shininess: 60, specular: 0x886677, transparent: true, opacity: 0.8, depthWrite: false });
-    const perfil = [[0, 0], [1.3, 0.04], [1.5, 0.32], [1.48, 0.8], [1.3, 1.3], [0.98, 1.78], [0.55, 2.1], [0, 2.22]].map(([r, y]) => new THREE.Vector2(r, y));
-    const gota = new THREE.Mesh(new THREE.LatheGeometry(perfil, 32), baba); cuerpo.add(gota);   // (como un tornero: se gira el perfil y sale la gota)
+    const perfil = new THREE.SplineCurve([[0.01, 0], [1.75, 0.03], [1.72, 0.16], [1.42, 0.4], [1.32, 0.8], [1.2, 1.3], [0.98, 1.78], [0.55, 2.1], [0.01, 2.22]].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(90);
+    const geoGota = new THREE.LatheGeometry(perfil, 160), pg = geoGota.attributes.position, colores = [], p = new THREE.Vector3();   // (como un tornero: se gira el perfil y sale la gota)
+    // …y después se DERRITE: todo es una sola baba (chorreones, un charco con ondas y manchas oscuras pintadas)
+    const MANCHAS = [[-1.15, 1.25, 0.35, 0.36], [1.1, 0.75, 0.6, 0.3], [0.45, 1.85, -0.6, 0.42], [-0.6, 1.2, -1.05, 0.46], [0.9, 0.95, -0.9, 0.36]], rosado = new THREE.Color(0xff78b8), oscuro = new THREE.Color(0x4a1034), col = new THREE.Color();
+    for (let i = 0; i < pg.count; i++) {
+      p.fromBufferAttribute(pg, i);
+      const a = Math.atan2(p.x, p.z), medio = Math.max(0, 1 - Math.abs(p.y - 0.75) / 0.75);
+      const mancha = Math.max(...MANCHAS.map(([x, y, z, r]) => 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - x, p.y - y, p.z - z), r * 0.55, r * 1.1)));
+      col.copy(rosado).lerp(oscuro, mancha); colores.push(col.r, col.g, col.b);
+      const k = 1 + medio * 0.05 * Math.sin(a * 9 + Math.sin(a * 2) * 2) + (p.y < 0.3 ? (0.3 - p.y) * 0.45 * (Math.sin(a * 5 + 1) + 0.5 * Math.sin(a * 3)) : 0);
+      pg.setXYZ(i, p.x * k, p.y, p.z * k);
+    }
+    geoGota.setAttribute('color', new THREE.Float32BufferAttribute(colores, 3)); geoGota.computeVertexNormals();
+    const babaManchada = baba.clone(); babaManchada.color.set(0xffffff); babaManchada.vertexColors = true; babaManchada.opacity = 0.88;
+    cuerpo.add(new THREE.Mesh(geoGota, babaManchada));
     for (const [x, y, z, r] of [[-0.6, 0.5, 0.3, 0.12], [0.5, 1.4, 0.4, 0.09], [-0.2, 1.75, -0.3, 0.1], [0.75, 0.6, -0.5, 0.14]]) { const bu = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd6ec, transparent: true, opacity: 0.6 })); bu.position.set(x, y, z); cuerpo.add(bu); }   // burbujitas atrapadas en la gelatina
     const corazon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshLambertMaterial({ color: 0xb8326f })); corazon.scale.set(1, 0.85, 1); corazon.position.set(0.15, 0.85, -0.2); cuerpo.add(corazon);   // el "corazón" de la gelatina
     const ojoMat = new THREE.MeshBasicMaterial({ color: 0xffffff }), negro = new THREE.MeshBasicMaterial({ color: 0x14000a });
@@ -3804,59 +3813,76 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     for (const [x, y, w, h, rz] of [[-0.36, 1.55, 0.15, 0.27, 0.15], [0.32, 1.58, 0.13, 0.24, -0.12]]) {
       const o = new THREE.Mesh(new THREE.CircleGeometry(1, 20), negro); o.scale.set(w, h, 1); o.rotation.set(-0.22, x * 0.35, rz); o.position.set(x, y, 1.2 - Math.abs(x) * 0.2); cuerpo.add(o);
     }
-    const boca = new THREE.Mesh(new THREE.CircleGeometry(1, 24), negro); boca.scale.set(0.2, 0.36, 1); boca.position.set(-0.02, 1.02, 1.42); boca.rotation.x = -0.3; cuerpo.add(boca);   // la boca larga del grito
+    const boca = new THREE.Mesh(new THREE.RingGeometry(0, 1, 40, 8), negro); cuerpo.add(boca);   // la boca larga del grito
+    const alas = crearAlitas(cuerpo, new THREE.MeshPhongMaterial({ color: 0xd8498f, shininess: 60, specular: 0x886677, side: THREE.DoubleSide }), 0.92, 1.5, -0.25, 1.6);   // 🦇 alitas como las de Yellow (idea de Mathias)
+    // Se ABRE (idea de Mathias): la boca se dibuja pegada a la curva de la gota. cuanto: 0 = normal, 1 = bien abierta
+    const radioEn = y => { let i = 1; while (i < perfil.length - 1 && perfil[i].y < y) i++; const a = perfil[i - 1], b = perfil[i]; return a.x + (b.x - a.x) * Math.min(1, Math.max(0, (y - a.y) / (b.y - a.y || 1))); };
+    let abierta = -1;
+    function abrirBoca(cuanto) {
+      if (Math.abs(cuanto - abierta) < 0.005) return;
+      abierta = cuanto;
+      const w = 0.28 + 0.34 * cuanto, h = 0.4 + 0.16 * cuanto, cy = 0.92 - 0.1 * cuanto, pos = boca.geometry.attributes.position;
+      boca.position.set(0, cy, 1.3);
+      for (let i = 0, v = 0; i <= 8; i++) for (let j = 0; j <= 40; j++, v++) {   // (anillos, del centro a la orilla)
+        const a = j / 40 * Math.PI * 2, x = Math.cos(a) * w * i / 8, y = Math.sin(a) * h * i / 8, r = radioEn(cy + y) * 1.06 + 0.02 + Math.max(0, 0.35 - cy - y) * 0.8;
+        pos.setXYZ(v, x, y, Math.sqrt(Math.max(0, r * r - x * x)) - 1.3);
+      }
+      pos.needsUpdate = true; boca.geometry.computeBoundingSphere();
+    }
+    abrirBoca(0);
     // el brazo pegajoso: un tubo que se rehace cada cuadro (para que se mueva como tentáculo)
     const brazo = new THREE.Mesh(new THREE.BufferGeometry(), baba); scene.add(brazo); brazo.visible = false;
-    return { obj, cuerpo, brazo, cara: boca, baba };
+    return { obj, cuerpo, brazo, cara: boca, baba, alas, abrirBoca, boquiabierta: 0 };
   })();
-  const _hombroRosa = new THREE.Vector3(), _v3 = new THREE.Vector3();
-  // Rehace el brazo. enreda: null (se mueve solo, haciendo un rulo como en el dibujo) o un punto (lo enreda con vueltas)
-  function brazoRosa(enreda, cuanto = 1) {
-    const k = rosaCuerpo;
-    k.obj.updateMatrixWorld(true);
-    _hombroRosa.set(1.35, 1.0, 0.1).applyMatrix4(k.obj.matrixWorld);
-    const pts = [_hombroRosa.clone()];
-    if (!enreda) {
-      for (let i = 1; i <= 10; i++) {   // un rulo que sube y cuelga, moviéndose
-        const f = i / 10, a = f * Math.PI * 1.6 + Math.sin(t * 1.5) * 0.4;
-        _v3.set(1.35 + f * 1.8 + Math.sin(a) * 0.5, 1.0 + Math.sin(f * Math.PI) * 1.2 - f * 1.0 + Math.cos(a) * 0.4, 0.1 + Math.sin(t * 2 + f * 4) * 0.3).applyMatrix4(k.obj.matrixWorld);   // (larguísimo: hace un rulo y llega al piso)
-        pts.push(_v3.clone());
-      }
-    } else {   // se estira hasta ti y te da vueltas, como cinturón
-      pts.push(new THREE.Vector3((_hombroRosa.x + enreda.x) / 2, Math.max(_hombroRosa.y, enreda.y) + 0.6, (_hombroRosa.z + enreda.z) / 2));
-      const n = Math.max(2, Math.round(18 * cuanto)), a0 = Math.atan2(_hombroRosa.z - enreda.z, _hombroRosa.x - enreda.x);
-      for (let i = 0; i <= n; i++) { const a = a0 + (i / 18) * Math.PI * 5, y = enreda.y + 0.4 + (i / 18) * 1.2; pts.push(new THREE.Vector3(enreda.x + Math.cos(a) * 0.62, y, enreda.z + Math.sin(a) * 0.62)); }
-    }
-    k.brazo.geometry.dispose();
-    k.brazo.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), enreda ? 60 : 24, 0.16, 7);
-    k.brazo.visible = true;
+  let rosa = null, ultimoCharco = null;
+  // Un tubo de baba que pasa por esos puntos (se rehace en cada cuadro, para que se mueva)
+  function tuboDeBaba(malla, pts, grosor, partes = 40) {
+    malla.geometry.dispose();
+    malla.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), partes, grosor, 9); malla.visible = true;
   }
-  // 🩷 El brazo LANZADO: un tubo largo que sale del hombro, hace una curva por el aire (moviéndose como látigo) y llega hasta
-  // la punta, donde hay una mano pegajosa. punta: { x, z } (dónde va la punta ahora)
-  const manoRosa = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), new THREE.MeshPhongMaterial({ color: 0xff78b8, shininess: 60, transparent: true, opacity: 0.9 }));
-  manoRosa.scale.set(1, 0.8, 1); manoRosa.visible = false; scene.add(manoRosa);
-  function brazoRosaHacia(punta) {
-    const k = rosaCuerpo;
+  // El brazo es de adorno: un rulo que sube y cuelga, moviéndose
+  function brazoRosa() {
+    const k = rosaCuerpo, pts = [];
     k.obj.updateMatrixWorld(true);
-    _hombroRosa.set(1.35, 1.0, 0.1).applyMatrix4(k.obj.matrixWorld);
-    const fin = new THREE.Vector3(punta.x, (rosa.y || 0) + 1.1, punta.z), largo = _hombroRosa.distanceTo(fin);
-    const pts = [];
-    for (let i = 0; i <= 12; i++) {
-      const f = i / 12, p = _hombroRosa.clone().lerp(fin, f);
-      p.y += Math.sin(f * Math.PI) * Math.min(1.5, largo * 0.15);   // la curva por el aire
-      const ola = Math.sin(f * 9 - t * 18) * 0.18 * Math.sin(f * Math.PI);   // se mueve como látigo
-      p.x += ola * Math.cos(k.obj.rotation.y); p.z -= ola * Math.sin(k.obj.rotation.y);
-      pts.push(p);
+    for (let i = 0; i <= 10; i++) {
+      const f = i / 10, a = f * Math.PI * 1.6 + Math.sin(t * 1.5) * 0.4;
+      pts.push((i ? new THREE.Vector3(1.35 + f * 1.8 + Math.sin(a) * 0.5, 1.0 + Math.sin(f * Math.PI) * 1.2 - f * 1.0 + Math.cos(a) * 0.4, 0.1 + Math.sin(t * 2 + f * 4) * 0.3) : new THREE.Vector3(1.35, 1.0, 0.1)).applyMatrix4(k.obj.matrixWorld));   // (larguísimo: hace un rulo y llega al piso)
     }
-    k.brazo.geometry.dispose();
-    k.brazo.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.15, 7);
-    k.brazo.visible = true;
-    manoRosa.position.copy(fin); manoRosa.visible = true;
+    tuboDeBaba(k.brazo, pts, 0.16, 24);
+  }
+  // 👅 LA LENGUA (idea de Mathias: "¡claro, lanza su LENGUA, más random aún!"): roja, con la punta gordita
+  const matLengua = new THREE.MeshPhongMaterial({ color: 0xc81e4e, shininess: 90, specular: 0xaa8888 });
+  const lenguaRosa = new THREE.Mesh(new THREE.BufferGeometry(), matLengua), puntaLengua = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), matLengua);
+  puntaLengua.scale.y = 0.6; lenguaRosa.visible = puntaLengua.visible = false; lenguaRosa.frustumCulled = false; scene.add(lenguaRosa, puntaLengua);
+  const _lenguaSale = new THREE.Vector3();
+  function deLaBoca() { rosaCuerpo.obj.updateMatrixWorld(true); return _lenguaSale.set(0, 0.62, 1.2).applyMatrix4(rosaCuerpo.obj.matrixWorld); }
+  // Avisando: la saca un poquito y la mueve de lado a lado, relamiéndose (f: 0 = empieza, 1 = la lanza)
+  function lenguaAsoma(f) {
+    deLaBoca(); const pts = [], m = rosaCuerpo.obj.matrixWorld;
+    for (let i = 0; i <= 6; i++) { const q = i / 6; pts.push(new THREE.Vector3(Math.sin(t * 16) * 0.35 * q * q, 0.62 - 0.25 * q * q, 1.2 + q * (0.5 + 0.7 * f)).applyMatrix4(m)); }
+    tuboDeBaba(lenguaRosa, pts, 0.2, 16); puntaLengua.position.copy(pts[6]); puntaLengua.visible = true;
+  }
+  // En camino (o volviendo): va de la boca a la punta, ondulando como una cuerda
+  function lenguaLanzada(r) {
+    const sale = deLaBoca(), fin = new THREE.Vector3(r.punta.x, (r.y || 0) + 0.95, r.punta.z);
+    if (r.lengua < 1.7) { lenguaAsoma(1); return; }   // (todavía va saliendo de la boca)
+    const largo = sale.distanceTo(fin) || 1, lx = (fin.z - sale.z) / largo, lz = -(fin.x - sale.x) / largo, pts = [];
+    for (let i = 0; i <= 14; i++) {
+      const f = i / 14, p = sale.clone().lerp(fin, f), medio = Math.sin(f * Math.PI), ola = Math.sin(f * largo * 0.9 - t * 9) * 0.35 * medio * Math.min(1, largo / 4);
+      p.x += lx * ola; p.z += lz * ola; p.y += Math.min(0.5, largo * 0.06) * medio + i * 0.0005; pts.push(p);
+    }
+    tuboDeBaba(lenguaRosa, pts, 0.2, 44); puntaLengua.position.copy(fin); puntaLengua.visible = true;
+  }
+  // 🫠 Te tiene ENROLLADO: va de la boca hasta ti y te da vueltas, como cinturón
+  function lenguaEnreda(yo) {
+    const sale = deLaBoca(), pts = [sale.clone(), new THREE.Vector3((sale.x + yo.x) / 2, yo.y + 0.45, (sale.z + yo.z) / 2)], a0 = Math.atan2(sale.z - yo.z, sale.x - yo.x);
+    for (let i = 0; i <= 18; i++) { const a = a0 + (i / 18) * Math.PI * 5; pts.push(new THREE.Vector3(yo.x + Math.cos(a) * 0.62, yo.y + 0.4 + (i / 18) * 1.1, yo.z + Math.sin(a) * 0.62)); }
+    tuboDeBaba(lenguaRosa, pts, 0.17, 70); puntaLengua.position.copy(pts[pts.length - 1]); puntaLengua.visible = true;
   }
   // 🫧 El camino de baba: charquitos rosados en el piso que se van secando
   const charcosBaba = [];
   const matCharcoBaba = new THREE.MeshBasicMaterial({ color: 0xff7fc4, transparent: true, opacity: 0.5, depthWrite: false });
-  // 💪 FORCEJEAR: el brazo de Rosa te atrapó. Aprieta L (o el botón) 10 veces antes de que se acabe el tiempo
+  // 💪 FORCEJEAR: la lengua de Rosa te atrapó. Aprieta L (o el botón) 10 veces antes de que se acabe el tiempo
   let forcejeo = null;
   const forcejeoEl = document.getElementById('forcejeo'), forcejeoPuntos = document.getElementById('forcejeoPuntos'), forcejeoBarra = document.getElementById('forcejeoBarra');
   forcejeoPuntos.innerHTML = '<i></i>'.repeat(DN.FORCEJEO.veces);
@@ -3868,7 +3894,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   }
   function terminarForcejeo() { forcejeo = null; forcejeoEl.hidden = true; }
   function apretarForcejeo() {
-    if (!forcejeo) return;
+    if (!forcejeo || forcejeo.contrae !== undefined) return;   // (si ya se está contrayendo, es tarde)
     if (amb) amb.bip('salto');
     if (DN.apretarL(forcejeo) === 'suelta') {   // ¡te soltaste!
       terminarForcejeo(); DN.soltarDeRosa(rosa);
@@ -3879,27 +3905,34 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   document.getElementById('forcejeoBtn').addEventListener('pointerdown', e => { e.preventDefault(); apretarForcejeo(); });
   function updateForcejeo(dt) {
     if (!forcejeo || !rosa) return;
-    // te va jalando, despacito, hacia su boca
-    const dx = rosa.x - ps.pos.x, dz = rosa.z - ps.pos.z, d = Math.hypot(dx, dz);
-    if (d > 2.2) { ps.pos.x += dx / d * 1.5 * dt; ps.pos.z += dz / d * 1.5 * dt; rosa.brazo = d; rosa.punta = { x: ps.pos.x, z: ps.pos.z }; }
+    if (forcejeo.contrae !== undefined) {   // 😱 se acabó el tiempo: la lengua se contrae y te jala hasta su boca
+      forcejeo.contrae += dt;
+      if (DN.contraer(ps.pos, rosa, forcejeo.contrae, dt)) { terminarForcejeo(); asustar(rosaCuerpo, 'rosa', 'Rosa', () => {}, () => {}); }
+      return;
+    }
     forcejeoPuntos.querySelectorAll('i').forEach((el, i) => el.classList.toggle('lleno', i < forcejeo.apretadas));
     forcejeoBarra.style.width = `${Math.max(0, 1 - forcejeo.t / DN.FORCEJEO.tiempo) * 100}%`;
-    if (DN.tickForcejeo(forcejeo, dt) === 'come') { terminarForcejeo(); mostrarPopups(false); asustar(rosaCuerpo, 'rosa', 'Rosa', () => {}, () => {}); }   // no alcanzaste: ¡te come!
+    if (DN.tickForcejeo(forcejeo, dt) === 'come') { forcejeo.contrae = 0; forcejeoEl.hidden = true; mostrarPopups(false); if (amb) amb.bip('latigo'); }   // no alcanzaste…
   }
-  let rosa = null, ultimoCharco = null;
   function animarRosa(dt) {
     const r = rosa, k = rosaCuerpo;
     k.obj.visible = !!r;
-    if (!r) { k.brazo.visible = false; manoRosa.visible = false; for (const c of charcosBaba) c.m.visible = false; return; }
+    if (!r) { k.brazo.visible = lenguaRosa.visible = puntaLengua.visible = false; for (const c of charcosBaba) c.m.visible = false; return; }
     k.obj.position.set(r.x, r.y || 0, r.z);
     k.obj.rotation.y = acercarAngulo(k.obj.rotation.y, r.rot, Math.min(1, dt * 4));
     // 🍮 tiembla como GELATINA: se aplasta y se estira, y se bambolea de lado a lado (más fuerte cuando se mueve)
     const fuerza = r.vel > 0.1 ? 0.11 : 0.05, late = Math.sin(t * 7) * fuerza;
     k.cuerpo.scale.set(1 + late, 1 - late * 1.2, 1 + late);
     k.cuerpo.rotation.z = Math.sin(t * 4.3) * fuerza * 0.6; k.cuerpo.rotation.x = Math.sin(t * 3.1 + 1) * fuerza * 0.4;
-    manoRosa.visible = false;
-    if (forcejeo) brazoRosa(new THREE.Vector3(ps.pos.x, ps.pos.y, ps.pos.z), 1);   // (te tiene enrollado mientras forcejeas)
-    else if (!susto || susto.id !== 'rosa') { if (r.punta && (r.modo === 'lanzar' || r.modo === 'recoger')) brazoRosaHacia(r.punta); else brazoRosa(null); }
+    for (const a of k.alas) a.bis.rotation.y = a.lado * (0.3 + Math.sin(t * (r.modo === 'cargar' || r.modo === 'lanzar' ? 18 : 7)) * 0.5);   // aletea (no vuela), más rápido cuando ataca
+    brazoRosa();
+    const suSusto = susto && susto.id === 'rosa';
+    if (!suSusto) lenguaRosa.visible = puntaLengua.visible = false;
+    if (forcejeo) lenguaEnreda(ps.pos);   // (te tiene enrollado mientras forcejeas)
+    else if (!suSusto && r.modo === 'cargar') lenguaAsoma(r.carga / DN.ROSA.carga);
+    else if (!suSusto && r.punta && (r.modo === 'lanzar' || r.modo === 'recoger')) lenguaLanzada(r);
+    const abre = suSusto ? 1.3 : forcejeo ? 1 : r.modo === 'cargar' || r.punta ? 0.8 : 0;   // 😮 abre la boca para sacar la lengua
+    k.boquiabierta += (abre - k.boquiabierta) * Math.min(1, dt * 7); k.abrirBoca(k.boquiabierta);
     // la baba que va dejando
     if (!ultimoCharco || Math.hypot(r.x - ultimoCharco.x, r.z - ultimoCharco.z) > 0.8) {
       let c = charcosBaba.find(q => !q.m.visible);
@@ -4120,7 +4153,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     enLobby = false; noche = null; fiesta = null; glitch = false; debugN = DN.nuevaDebug(); debugN.hechos = new Set(); cerrarMinijuego();   // (los minijuegos que ya completaste esta noche)
     cyan = DN.nuevoCyan(350, -30); mostrarPopups(false); prepararAnuncios();
     azul = DN.nuevoAzul(405, 10);
-    cuarenta = DN.nuevo40(300, -100); ceroCuatro = DN.nuevo04(415, -100);
+    ceroCuatro = DN.nuevo04(300, -100); cuarenta = DN.nuevo40(415, -100);
     rosa = DN.nuevaRosa(285, 12); ultimoCharco = null;
     terminarForcejeo();
     quitarYellowGlitch(); aturdido = 0;
@@ -4184,9 +4217,9 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       } else if (ev === 'se-va') quitarYellowGlitch();
     }
     // 🌀 40 y 04
-    if (cuarenta && !susto && d.fase === 'jugando') DN.tick40(cuarenta, dt, [cyan, azul].filter(Boolean));
+    if (ceroCuatro && !susto && d.fase === 'jugando') DN.tick04(ceroCuatro, dt, [cyan, azul].filter(Boolean));
     if (ceroCuatro && cuarenta && !susto && d.fase === 'jugando') {
-      const r = DN.tick04(ceroCuatro, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego }, cuarenta);
+      const r = DN.tick40(cuarenta, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego }, ceroCuatro);
       if (r && r.ev === 'portal') meterEnPortal(r.destino);
     }
     animarFantasma(cuarenta, cuarentaCuerpo, dt, 0); animarFantasma(ceroCuatro, ceroCuatroCuerpo, dt, 1.7);

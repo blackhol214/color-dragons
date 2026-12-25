@@ -316,39 +316,39 @@ describe('🕹️ los minijuegos en la fábrica', () => {
   });
 });
 
-import { PORTAL, nuevo40, nuevo04, tick40, tick04, salidaPortal } from '../src/debug.js';
-describe('🌀 40 y 04, los fantasmas-portal (diseño de Mathias)', () => {
+import { PORTAL, nuevo04, nuevo40, tick04, tick40, salidaPortal } from '../src/debug.js';
+describe('🌀 04 y 40, los fantasmas-portal (diseño de Mathias)', () => {
   const quieto = () => 0.5;
-  it('04 es más lento que tú (se puede escapar corriendo)', () => expect(PORTAL.flota04).toBeLessThan(12));
-  it('40 se va a flotar al lado de otro dragón', () => {
-    const d = nuevo40(300, -100), cyanEn = { x: 380, z: 10 };
-    for (let i = 0; i < 600; i++) tick40(d, 0.05, [cyanEn]);
+  it('40 es más lento que tú (se puede escapar corriendo)', () => expect(PORTAL.flota40).toBeLessThan(12));
+  it('04 se va a flotar al lado de otro dragón', () => {
+    const d = nuevo04(300, -100), cyanEn = { x: 380, z: 10 };
+    for (let i = 0; i < 600; i++) tick04(d, 0.05, [cyanEn]);
     expect(Math.hypot(d.x - cyanEn.x, d.z - cyanEn.z)).toBeLessThan(PORTAL.junto + 0.5);
   });
-  it('cada rato, 40 se cambia de dragón (a veces Cyan, a veces Azul)', () => {
-    const d = nuevo40(350, 0), cyanEn = { x: 300, z: 10 }, azulEn = { x: 400, z: 10 };
-    for (let i = 0; i < 300; i++) tick40(d, 0.05, [cyanEn, azulEn]);
+  it('cada rato, 04 se cambia de dragón (a veces Cyan, a veces Azul)', () => {
+    const d = nuevo04(350, 0), cyanEn = { x: 300, z: 10 }, azulEn = { x: 400, z: 10 };
+    for (let i = 0; i < 300; i++) tick04(d, 0.05, [cyanEn, azulEn]);
     const primero = Math.hypot(d.x - cyanEn.x, d.z - cyanEn.z) < 5 ? 'cyan' : 'azul';
-    for (let i = 0; i < (PORTAL.cambia + 15) * 20; i++) tick40(d, 0.05, [cyanEn, azulEn]);
+    for (let i = 0; i < (PORTAL.cambia + 15) * 20; i++) tick04(d, 0.05, [cyanEn, azulEn]);
     const despues = Math.hypot(d.x - cyanEn.x, d.z - cyanEn.z) < 5 ? 'cyan' : 'azul';
     expect(despues).not.toBe(primero);
   });
-  it('si 04 te alcanza, te mete al portal y sales por 40 (al lado de otro dragón)', () => {
-    const c = nuevo04(350, 0), d40 = { x: 300, z: 10 };
-    let r = null; for (let i = 0; i < 200 && !r; i++) r = tick04(c, 0.05, { x: 350, z: 12, oculto: false }, d40, quieto);
+  it('si 40 te alcanza, te mete al portal y sales por 04 (al lado de otro dragón)', () => {
+    const c = nuevo40(350, 0), d04 = { x: 300, z: 10 };
+    let r = null; for (let i = 0; i < 200 && !r; i++) r = tick40(c, 0.05, { x: 350, z: 12, oculto: false }, d04, quieto);
     expect(r.ev).toBe('portal');
     expect(r.destino).toEqual({ x: 300, z: 10 });
     expect(c.descanso).toBeGreaterThan(0);
   });
-  it('si estás en tu caja, 04 no te ve', () => {
-    const c = nuevo04(350, 10), d40 = { x: 300, z: 10 };
-    for (let i = 0; i < 100; i++) expect(tick04(c, 0.05, { x: 350, z: 12, oculto: true }, d40, quieto)).toBe(null);
+  it('si estás en tu caja, 40 no te ve', () => {
+    const c = nuevo40(350, 10), d04 = { x: 300, z: 10 };
+    for (let i = 0; i < 100; i++) expect(tick40(c, 0.05, { x: 350, z: 12, oculto: true }, d04, quieto)).toBe(null);
   });
-  it('si corres, 04 no te alcanza', () => {
-    const c = nuevo04(350, 0), d40 = { x: 300, z: 10 }, yo = { x: 350, z: 8, oculto: false };
-    for (let i = 0; i < 100; i++) { yo.x += 12 * 0.05; expect(tick04(c, 0.05, yo, d40, quieto)).toBe(null); }
+  it('si corres, 40 no te alcanza', () => {
+    const c = nuevo40(350, 0), d04 = { x: 300, z: 10 }, yo = { x: 350, z: 8, oculto: false };
+    for (let i = 0; i < 100; i++) { yo.x += 12 * 0.05; expect(tick40(c, 0.05, yo, d04, quieto)).toBe(null); }
   });
-  it('si 40 está metido en un edificio, sales por la puerta (no adentro de una pared)', () => {
+  it('si 04 está metido en un edificio, sales por la puerta (no adentro de una pared)', () => {
     const e = EDIFICIOS.find(q => !q.central), adentro = { x: (e.x0 + e.x1) / 2, z: (e.z0 + e.z1) / 2 };
     const s = salidaPortal(adentro);
     expect(edificioEn(s.x, s.z)).toBe(null);
@@ -359,7 +359,7 @@ import { ROSA, nuevaRosa, tickRosa } from '../src/debug.js';
 describe('🩷 Rosa, el monstruo de baba (diseño de Mathias)', () => {
   const quieto = () => 0.5;
   it('es lenta (se puede escapar corriendo)', () => { expect(ROSA.arrastra).toBeLessThan(12); expect(ROSA.busca).toBeLessThan(ROSA.arrastra); });
-  it('si te ve, te atrapa (ahora con el brazo, de lejos)', () => {
+  it('si te ve, te atrapa (ahora con la lengua, de lejos)', () => {
     const r = nuevaRosa(350, 4);
     let ev = null; for (let i = 0; i < 200 && ev !== 'enreda'; i++) ev = tickRosa(r, 0.05, { x: 350, z: 12, oculto: false }, quieto);
     expect(ev).toBe('enreda');
@@ -389,29 +389,55 @@ describe('🩷 Rosa, el monstruo de baba (diseño de Mathias)', () => {
   });
 });
 
-describe('🩷 Rosa lanza su brazo de lejos (idea de Mathias)', () => {
+describe('🩷 Rosa lanza su lengua de lejos (idea de Mathias)', () => {
   const quieto = () => 0.5;
   const correr = (r, j, seg) => { const evs = []; for (let i = 0; i < seg * 20; i++) { const e = tickRosa(r, 0.05, j, quieto); if (e) evs.push(e); if (e === 'enreda') break; } return evs; };
-  it('si te ve a menos de 16 metros, te lanza el brazo y te alcanza rapidísimo', () => {
-    const r = nuevaRosa(350, 4), yo = { x: 350, z: 12, oculto: false };   // a 8 metros
-    expect(tickRosa(r, 0.05, yo, quieto)).toBe('lanza');
-    let t = 0, e = null; while (!e && t < 2) { e = tickRosa(r, 0.05, yo, quieto); t += 0.05; }
-    expect(e).toBe('enreda');
-    expect(t).toBeGreaterThan(0.1); expect(t).toBeLessThan(0.4);
-    expect(Math.hypot(r.x - 350, r.z - 4)).toBeLessThan(0.01);   // (no caminó: ¡fue el brazo!)
+  const hastaLanzar = (r, j) => { let e = null; for (let i = 0; i < 20 && e !== 'lanza'; i++) e = tickRosa(r, 0.05, j, quieto); return e; };
+  it('antes de lanzar, abre la boca y saca la lengua medio segundo (te avisa)', () => {
+    const r = nuevaRosa(350, 4), yo = { x: 350, z: 12, oculto: false };
+    expect(tickRosa(r, 0.05, yo, quieto)).toBe('carga');
+    for (let i = 0; i < 8; i++) expect(tickRosa(r, 0.05, yo, quieto)).toBe(null);
+    expect(r.punta).toBe(null);   // (todavía no la lanza)
+    expect(hastaLanzar(r, yo)).toBe('lanza');
   });
+  it('si te quedas quieto, la lengua lanzada te atrapa (sin que Rosa camine)', () => {
+    const r = nuevaRosa(350, 4), yo = { x: 350, z: 12, oculto: false };   // a 8 metros
+    expect(hastaLanzar(r, yo)).toBe('lanza');
+    let t = 0, e = null; while (!e && t < 5) { e = tickRosa(r, 0.05, yo, quieto); t += 0.05; }
+    expect(e).toBe('enreda');
+    expect(t).toBeGreaterThan(0.6);   // (despacio: te da tiempo de reaccionar)
+    expect(Math.hypot(r.x - 350, r.z - 4)).toBeLessThan(0.01);
+  });
+  it('si te mueves a un lado, la ESQUIVAS: pasa de largo, vuelve y ella descansa', () => {
+    const r = nuevaRosa(350, 4), yo = { x: 350, z: 12, oculto: false };
+    expect(hastaLanzar(r, yo)).toBe('lanza');
+    yo.x += 3;                                                          // ¡un paso al costado!
+    const evs = correr(r, yo, 4.5);
+    expect(evs[0]).toBe('falla');
+    expect(evs).not.toContain('enreda');
+    expect(r.punta).toBe(null); expect(r.lengua).toBe(0);                // la lengua ya volvió
+    expect(r.descanso).toBeGreaterThan(0);
+  });
+  it('si te escondes detrás de un edificio, la lengua choca con la pared', () => {
+    const e = EDIFICIOS.find(q => !q.central), r = nuevaRosa(e.x0 - 3, (e.z0 + e.z1) / 2);
+    r.modo = 'lanzar'; r.punta = { x: r.x, z: r.z }; r.dir = { x: 1, z: 0 };   // (la lanzó derecho a la pared del costado)
+    let ev = null; for (let i = 0; i < 200 && !ev; i++) ev = tickRosa(r, 0.016, { x: e.x0 + 3, z: r.z, oculto: false }, quieto);
+    expect(ev).toBe('falla');
+    expect(r.punta.x).toBeLessThan(e.x0 + 0.3);
+  });
+  it('la lengua vuela más lenta de lo que corres', () => expect(ROSA.lenguaVel).toBeLessThan(12));
   it('si estás lejos (más de 16 m), no lanza: se arrastra hacia ti', () => {
-    const r = nuevaRosa(350, -5), yo = { x: 350, z: 12, oculto: false };   // a 17 metros (te ve, pero no te alcanza con el brazo)
+    const r = nuevaRosa(350, -5), yo = { x: 350, z: 12, oculto: false };   // a 17 metros (te ve, pero no te alcanza con la lengua)
     expect(tickRosa(r, 0.05, yo, quieto)).toBe(null);
     expect(r.modo).toBe('perseguir');
   });
-  it('si te metes en tu caja antes de que llegue el brazo, falla, lo recoge y descansa', () => {
+  it('si te metes en tu caja antes de que llegue la lengua, te pasa por encima, vuelve y ella descansa', () => {
     const r = nuevaRosa(350, 4), yo = { x: 350, z: 12, oculto: false };
-    tickRosa(r, 0.05, yo, quieto); tickRosa(r, 0.05, yo, quieto);   // el brazo ya viene…
-    const evs = correr(r, { ...yo, oculto: true }, 1.5);            // …¡y te metiste en la caja!
+    hastaLanzar(r, yo); tickRosa(r, 0.05, yo, quieto);              // la lengua ya viene…
+    const evs = correr(r, { ...yo, oculto: true }, 4.5);            // …¡y te metiste en la caja!
     expect(evs).toContain('falla');
     expect(evs).not.toContain('enreda');
-    expect(r.brazo).toBe(0);
+    expect(r.lengua).toBe(0);
     expect(r.descanso).toBeGreaterThan(0);
   });
   it('descansando no lanza; después de descansar, sí', () => {
@@ -419,11 +445,11 @@ describe('🩷 Rosa lanza su brazo de lejos (idea de Mathias)', () => {
     r.descanso = ROSA.descansa;
     expect(correr(r, yo, 0.5)).not.toContain('lanza');
     r.x = 350; r.z = 4; r.descanso = 0; r.modo = 'buscar';
-    expect(tickRosa(r, 0.05, yo, quieto)).toBe('lanza');
+    expect(hastaLanzar(r, yo)).toBe('lanza');
   });
 });
 
-import { FORCEJEO, nuevoForcejeo, apretarL, tickForcejeo, soltarDeRosa } from '../src/debug.js';
+import { FORCEJEO, nuevoForcejeo, apretarL, tickForcejeo, soltarDeRosa, contraer, CONTRAE } from '../src/debug.js';
 describe('💪 forcejear con Rosa: apretar L 10 veces (idea de Mathias)', () => {
   it('con 10 apretadas te sueltas', () => {
     const f = nuevoForcejeo(); let ev = null;
@@ -436,10 +462,18 @@ describe('💪 forcejear con Rosa: apretar L 10 veces (idea de Mathias)', () => 
     let ev = null, t = 0; while (!ev && t < 5) { ev = tickForcejeo(f, 0.05); t += 0.05; }
     expect(ev).toBe('come'); expect(t).toBeCloseTo(FORCEJEO.tiempo, 0);
   });
-  it('si te sueltas, Rosa recoge el brazo y descansa (para que escapes)', () => {
-    const r = nuevaRosa(350, 4); r.modo = 'lanzar'; r.brazo = 5; r.punta = { x: 350, z: 9 };
+  it('si no aprietas a tiempo, la lengua se contrae y te jala frente a su boca (en menos de 1 segundo)', () => {
+    const r = nuevaRosa(350, 4), yo = { x: 350, z: 20 };   // a 16 metros
+    let t = 0, llego = false, antes = 16, paso1 = null, pasoN = 0;
+    while (!llego && t < 3) { t += 0.02; llego = contraer(yo, r, t, 0.02); const d = Math.hypot(yo.x - r.x, yo.z - r.z); if (paso1 === null) paso1 = antes - d; else if (!llego) pasoN = antes - d; antes = d; }
+    expect(llego).toBe(true); expect(t).toBeLessThan(1);
+    expect(antes).toBeCloseTo(CONTRAE.frente, 1);          // no te mete adentro de ella
+    expect(pasoN).toBeGreaterThan(paso1);                  // cada vez más rápido
+  });
+  it('si te sueltas, Rosa recoge la lengua y descansa (para que escapes)', () => {
+    const r = nuevaRosa(350, 4); r.modo = 'lanzar'; r.lengua = 5; r.punta = { x: 350, z: 9 };
     soltarDeRosa(r);
     for (let i = 0; i < 40; i++) tickRosa(r, 0.05, { x: 350, z: 9, oculto: false }, () => 0.5);
-    expect(r.brazo).toBe(0); expect(r.descanso).toBeGreaterThan(1);
+    expect(r.lengua).toBe(0); expect(r.descanso).toBeGreaterThan(1);
   });
 });

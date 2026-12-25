@@ -268,10 +268,11 @@ function formaPack(o, id, compartido) {
 }
 // Le manda el mensaje a TODOS los objetos de la escena. Solo cambia los que todavía no tienen el paquete puesto
 // (por eso se puede llamar seguido: así los objetos que aparecen después también cambian). Devuelve cuántos cambió.
-export function aplicarPack(scene, id) {
+// solo = true: el mensaje le llega nada más a ese grupo (así la foto del popup de Cyan sale de peluche y el resto del juego no cambia)
+export function aplicarPack(scene, id, solo = false) {
   id = leerPack(id);
   let cambiados = 0;
-  const pendientes = new Set(vistos);   // los que ya cambiamos alguna vez (aunque ahora no estén en la escena)
+  const pendientes = new Set(solo ? [] : vistos);   // los que ya cambiamos alguna vez (aunque ahora no estén en la escena)
   const usos = new Map(), mallas = [];  // cuántos objetos usan cada material (las paredes comparten uno)
   scene.traverse(o => {
     if (!o.isMesh) return;

@@ -294,101 +294,123 @@ export function tickYellowGlitch(y, dt, j) {
 
 // 🌀 40 Y 04 (dragón beta #3, diseño de Mathias: "404", como el error de internet). Son dos fantasmas-portal que flotan
 // y atraviesan paredes:
-//   ⚫ 40 (negro, con una sonrisa llena de colmillos) se va a molestar lejos: siempre flota al lado de OTRO dragón (Cyan o Azul)
-//   🟣 04 (magenta, con orejas puntiagudas) te persigue (es lento: puedes escapar corriendo, y la caja te esconde).
-//      Si te atrapa, te mete en su portal… ¡y sales por 40, justo al lado de otro dragón!
+//   🟣 04 (magenta, enojada) busca a OTRO dragón (Cyan o Azul) y siempre flota a su lado
+//   ⚫ 40 (negro, feliz) te persigue (es lento: puedes escapar corriendo, y la caja te esconde).
+//      Si te atrapa, te mete en su portal… ¡y sales por 04, justo al lado de otro dragón!
+// (Mathias cambió los papeles el 25 de diciembre: antes te atrapaba 04)
 export const PORTAL = {
-  flota40: 7, flota04: 6.5,   // m/s (tú corres a 12)
-  vista04: 22,                // hasta dónde te ve 04
-  alcance04: 1.4,             // qué tan cerca tiene que llegar 04 para meterte en el portal
-  junto: 3.5,                 // a qué distancia de su dragón flota 40
-  cambia: 20,                 // cada cuántos segundos 40 se va con otro dragón
-  descanso: 8,                // después de usar el portal, 04 descansa
+  flota04: 7, flota40: 6.5,   // m/s (tú corres a 12)
+  vista40: 22,                // hasta dónde te ve 40
+  alcance40: 1.4,             // qué tan cerca tiene que llegar 40 para meterte en el portal
+  junto: 3.5,                 // a qué distancia de su dragón flota 04
+  cambia: 20,                 // cada cuántos segundos 04 se va con otro dragón
+  descanso: 8,                // después de usar el portal, 40 descansa
 };
-export const nuevo40 = (x = 300, z = -100) => ({ x, z, y: 0, rot: 0, t: 0, cual: 0 });
-export const nuevo04 = (x = 400, z = -100) => ({ x, z, y: 0, rot: 0, modo: 'pasear', objetivo: null, descanso: 0, vel: 0 });
+export const nuevo04 = (x = 300, z = -100) => ({ x, z, y: 0, rot: 0, t: 0, cual: 0 });
+export const nuevo40 = (x = 400, z = -100) => ({ x, z, y: 0, rot: 0, modo: 'pasear', objetivo: null, descanso: 0, vel: 0 });
 const flotarHacia = (d, x, z, vel, dt) => {
   const dx = x - d.x, dz = z - d.z, dist = Math.hypot(dx, dz);
   if (dist < 0.05) { d.vel = 0; return dist; }
   const paso = Math.min(dist, vel * dt); d.x += dx / dist * paso; d.z += dz / dist * paso; d.rot = Math.atan2(dx, dz); d.vel = paso / dt;
   return dist;
 };
-// ⚫ 40: flota al lado de uno de los otros dragones (dragones: [{ x, z }, ...]); cada tanto cambia de dragón
-export function tick40(d, dt, dragones) {
+// 🟣 04: flota al lado de uno de los otros dragones (dragones: [{ x, z }, ...]); cada tanto cambia de dragón
+export function tick04(d, dt, dragones) {
   if (d.expulsion) { tickExpulsion(d, dt); return; }
   d.t += dt;
   if (d.t >= PORTAL.cambia) { d.t = 0; d.cual++; }
   const otro = dragones.length ? dragones[d.cual % dragones.length] : null;
   if (!otro) return;
-  flotarHacia(d, otro.x + PORTAL.junto, otro.z, PORTAL.flota40, dt);   // (a un costado)
+  flotarHacia(d, otro.x + PORTAL.junto, otro.z, PORTAL.flota04, dt);   // (a un costado)
 }
-// ¿Dónde sales si te mete en el portal? Por 40. (Si 40 está adentro de las paredes de un edificio, sales por la puerta de ese edificio)
-export function salidaPortal(d40) {
-  const e = edificioEn(d40.x, d40.z);
-  if (!e) return { x: d40.x, z: d40.z };
+// ¿Dónde sales si te mete en el portal? Por 04. (Si 04 está adentro de las paredes de un edificio, sales por la puerta de ese edificio)
+export function salidaPortal(d04) {
+  const e = edificioEn(d04.x, d04.z);
+  if (!e) return { x: d04.x, z: d04.z };
   const p = puertaDe(e); return { x: p.x, z: p.z + 1.5 };
 }
-// 🟣 04: te persigue flotando; si te alcanza devuelve { ev: 'portal', destino } (sales por 40). Si no, null
-export function tick04(c, dt, j, d40, azar = Math.random) {
+// ⚫ 40: te persigue flotando; si te alcanza devuelve { ev: 'portal', destino } (sales por 04). Si no, null
+export function tick40(c, dt, j, d04, azar = Math.random) {
   if (c.expulsion) { tickExpulsion(c, dt); return null; }
   if (c.descanso > 0) c.descanso -= dt;
   const dist = Math.hypot(j.x - c.x, j.z - c.z);
   const mismo = edificioEn(c.x, c.z) === edificioEn(j.x, j.z);
-  const teVe = !j.oculto && c.descanso <= 0 && dist < PORTAL.vista04 && (mismo || !cruzaEdificio(c.x, c.z, j.x, j.z));
+  const teVe = !j.oculto && c.descanso <= 0 && dist < PORTAL.vista40 && (mismo || !cruzaEdificio(c.x, c.z, j.x, j.z));
   if (teVe) c.modo = 'perseguir';
-  else if (c.modo === 'perseguir' && (j.oculto || c.descanso > 0 || dist > PORTAL.vista04 * 1.3)) { c.modo = 'pasear'; c.objetivo = null; }
+  else if (c.modo === 'perseguir' && (j.oculto || c.descanso > 0 || dist > PORTAL.vista40 * 1.3)) { c.modo = 'pasear'; c.objetivo = null; }
   if (c.modo === 'perseguir') {
-    if (dist < PORTAL.alcance04) {   // 🌀 ¡te metió en el portal!
+    if (dist < PORTAL.alcance40) {   // 🌀 ¡te metió en el portal!
       c.modo = 'pasear'; c.descanso = PORTAL.descanso; c.objetivo = null; c.vel = 0;
-      return { ev: 'portal', destino: salidaPortal(d40) };
+      return { ev: 'portal', destino: salidaPortal(d04) };
     }
-    flotarHacia(c, j.x, j.z, PORTAL.flota04, dt);   // (los fantasmas atraviesan paredes)
+    flotarHacia(c, j.x, j.z, PORTAL.flota40, dt);   // (los fantasmas atraviesan paredes)
     return null;
   }
   if (!c.objetivo || Math.hypot(c.objetivo.x - c.x, c.objetivo.z - c.z) < 1) c.objetivo = puntoEnCalle(azar);
-  flotarHacia(c, c.objetivo.x, c.objetivo.z, PORTAL.flota04 * 0.6, dt);
+  flotarHacia(c, c.objetivo.x, c.objetivo.z, PORTAL.flota40 * 0.6, dt);
   return null;
 }
 
-// 🩷 ROSA (dragón beta #4, cuaderno de Mathias: "pink / tangle u"): un monstruo de BABA con un brazo pegajoso larguísimo.
+// 🩷 ROSA (dragón beta #4, cuaderno de Mathias: "pink / tangle u"): un monstruo de BABA con una LENGUA pegajosa larguísima (idea de Mathias).
 // Se arrastra lento (dejando baba) y TE BUSCA: aunque no te vea, siempre va hacia lugares cerca de donde andas. Si te ve, te
-// persigue; y si estás a menos de 10 m te LANZA el brazo (tarda como medio segundo en llegar): si te toca, te jala a su boca
-// y te come. Si te metes en tu caja antes de que llegue, falla, recoge el brazo y descansa un ratito.
+// persigue; y si estás a menos de 16 m te LANZA la lengua, como un lazo de vaquero: va DESPACIO y derecho a donde estabas, así que la
+// puedes ESQUIVAR (idea de Mathias). Si te toca, te enreda: aprieta L a tiempo o la lengua se CONTRAE y te jala a su boca. Si falla, la recoge y ella descansa.
 // Como es baba, entra a los edificios (por la puerta)
 export const ROSA = {
   arrastra: 3.6,   // m/s persiguiéndote (tú corres a 12: lenta)
   busca: 2.4,      // m/s buscándote
   vista: 18,       // hasta dónde te ve
-  alcance: 2.2,    // a esta distancia te enreda con el brazo
+  alcance: 2.2,    // a esta distancia te enreda con la lengua
   olfato: 22,      // buscando, va a lugares a menos de esto de ti
-  lanza: 16,       // 🩷 si te ve a menos de esto, te LANZA el brazo (idea de Mathias: ¡que lo estire MÁS!)
-  brazoVel: 38,    // m/s que viaja la punta del brazo (¡más rápido!: 16 m en menos de medio segundo)
-  descansa: 3,     // si falla (te escondiste a tiempo), recoge el brazo y descansa estos segundos
+  lanza: 16,       // 🩷 si te ve a menos de esto, te LANZA la lengua (idea de Mathias: ¡que la estire MÁS!)
+  carga: 0.5,      // segundos que abre la boca y saca la lengua antes de lanzarla (tu aviso para esquivar)
+  lenguaVel: 9,     // m/s que vuela la lengua lanzada (tú corres a 12: ¡se puede esquivar!)
+  lenguaVuelve: 14, // m/s a los que la recoge si falla
+  lenguaLlega: 20,  // metros que vuela antes de caer
+  lenguaToca: 1,    // si te pasa a menos de esto, te atrapa
+  descansa: 3,     // si falla (la esquivaste), la lengua vuelve y ella descansa estos segundos
 };
-export const nuevaRosa = (x = 285, z = 10) => ({ x, z, y: 0, rot: 0, modo: 'buscar', objetivo: null, vel: 0, trabado: 0, brazo: 0, punta: null, descanso: 0 });
+export const nuevaRosa = (x = 285, z = 10) => ({ x, z, y: 0, rot: 0, modo: 'buscar', objetivo: null, vel: 0, trabado: 0, lengua: 0, punta: null, dir: null, descanso: 0 });
 // Un lugar de la calle cerca de ti (para "buscarte")
 function lugarCercaDe(j, azar) {
   for (let k = 0; k < 60; k++) { const p = puntoEnCalle(azar); if (Math.hypot(p.x - j.x, p.z - j.z) < ROSA.olfato) return p; }
   return { x: j.x, z: j.z };
 }
-// Cada cuadro. Devuelve 'lanza' (te lanzó el brazo), 'falla' (te escondiste a tiempo), 'enreda' (te atrapó: te come) o null
+// ¿La lengua chocó con una pared? Sí, si entró o salió de un edificio por un lugar que no es la puerta
+function chocaPared(antes, ahora) {
+  const e0 = edificioEn(antes.x, antes.z), e1 = edificioEn(ahora.x, ahora.z);
+  if (e0 === e1) return false;
+  const p = puertaDe(e1 || e0); return Math.hypot(ahora.x - p.x, ahora.z - p.z) > 2;
+}
+// Cada cuadro. Devuelve 'carga' (abrió la boca), 'lanza' (te lanzó la lengua), 'falla' (la esquivaste), 'enreda' (te atrapó: te come) o null
 export function tickRosa(r, dt, j, azar = Math.random) {
   if (r.expulsion) { tickExpulsion(r, dt); return null; }
   if (r.descanso > 0) r.descanso -= dt;
   const dist = Math.hypot(j.x - r.x, j.z - r.z);
-  // 🩷 El brazo volando hacia ti: la punta avanza siguiéndote. Si te alcanza, te enreda; si te escondiste, falla
+  // 💪 Cargando: abre la boca y saca la lengua mirándote… y al final la lanza hacia donde estás en ese momento
+  if (r.modo === 'cargar') {
+    r.vel = 0; r.carga += dt;
+    if (!j.oculto && dist > 0.01) { r.dir = { x: (j.x - r.x) / dist, z: (j.z - r.z) / dist }; r.rot = Math.atan2(r.dir.x, r.dir.z); }
+    if (r.carga < ROSA.carga) return null;
+    if (!r.dir) { r.modo = 'buscar'; return null; }   // (te escondiste antes de que apuntara)
+    r.modo = 'lanzar'; r.lengua = 0; r.punta = { x: r.x, z: r.z };
+    return 'lanza';
+  }
+  // 🩷 La lengua en camino: apuntó a donde estabas (r.dir) y ya NO cambia de dirección. Por eso, si te mueves, pasa de largo
   if (r.modo === 'lanzar') {
-    r.vel = 0; r.rot = Math.atan2(j.x - r.x, j.z - r.z);
-    if (j.oculto || dist > ROSA.lanza * 1.6) { r.modo = 'recoger'; return 'falla'; }
-    r.brazo += ROSA.brazoVel * dt;
-    const k = Math.min(1, r.brazo / dist); r.punta = { x: r.x + (j.x - r.x) * k, z: r.z + (j.z - r.z) * k };
-    if (r.brazo >= dist) { r.brazo = dist; return 'enreda'; }   // 🫴 ¡te alcanzó: te jala a su boca!
+    r.vel = 0; r.rot = Math.atan2(r.dir.x, r.dir.z);
+    const paso = ROSA.lenguaVel * dt, antes = r.punta;
+    r.lengua += paso; r.punta = { x: antes.x + r.dir.x * paso, z: antes.z + r.dir.z * paso };
+    if (!j.oculto && Math.hypot(j.x - r.punta.x, j.z - r.punta.z) < ROSA.lenguaToca) return 'enreda';   // 🫴 ¡te enredó! Aprieta L
+    if (r.lengua >= ROSA.lenguaLlega || chocaPared(antes, r.punta)) { r.modo = 'recoger'; return 'falla'; }   // cayó al piso o chocó con una pared
     return null;
   }
-  if (r.modo === 'recoger') {   // recoge el brazo (falló o te soltaste) y después descansa un ratito
-    r.vel = 0; r.brazo = Math.max(0, r.brazo - ROSA.brazoVel * 1.4 * dt);
-    if (r.punta) { const d = Math.hypot(r.punta.x - r.x, r.punta.z - r.z) || 1, k = Math.min(1, r.brazo / d); r.punta = { x: r.x + (r.punta.x - r.x) * k, z: r.z + (r.punta.z - r.z) * k }; }
-    if (r.brazo <= 0) { r.modo = 'buscar'; r.punta = null; r.objetivo = null; r.descanso = Math.max(r.descanso, ROSA.descansa); }
+  if (r.modo === 'recoger') {   // la lengua vuelve solito (falló o te soltaste) y después ella descansa un ratito
+    r.vel = 0;
+    const d = r.punta ? Math.hypot(r.punta.x - r.x, r.punta.z - r.z) : 0;
+    r.lengua = Math.max(0, d - ROSA.lenguaVuelve * dt);
+    if (d > 0) { const k = r.lengua / d; r.punta = { x: r.x + (r.punta.x - r.x) * k, z: r.z + (r.punta.z - r.z) * k }; }
+    if (r.lengua <= 0) { r.modo = 'buscar'; r.punta = null; r.dir = null; r.objetivo = null; r.descanso = Math.max(r.descanso, ROSA.descansa); }
     return null;
   }
   const mismo = edificioEn(r.x, r.z) === edificioEn(j.x, j.z);
@@ -397,7 +419,7 @@ export function tickRosa(r, dt, j, azar = Math.random) {
   else if (r.modo === 'perseguir') { r.modo = 'buscar'; r.objetivo = null; }
   if (r.modo === 'perseguir') {
     if (dist < ROSA.alcance) { r.vel = 0; return 'enreda'; }   // 🫴 ¡te enredó! (esta línea la escribió Mathias)
-    if (dist < ROSA.lanza && r.descanso <= 0) { r.modo = 'lanzar'; r.brazo = 0; r.punta = { x: r.x, z: r.z }; r.vel = 0; return 'lanza'; }   // 🩷 ¡te lanza el brazo!
+    if (dist < ROSA.lanza && r.descanso <= 0) { r.modo = 'cargar'; r.carga = 0; r.vel = 0; return 'carga'; }   // 🩷 ¡abre la boca y saca la lengua!
     mover(r, dt, j.x, j.z, ROSA.arrastra, false);
     return null;
   }
@@ -423,7 +445,7 @@ function rumbo(r, meta, azar) {
   return r.via || { x: r.x, z: r.z };
 }
 
-// 💪 FORCEJEAR (idea de Mathias): cuando el brazo de Rosa te atrapa, NO te come de una. Tienes que apretar L (o tocar el
+// 💪 FORCEJEAR (idea de Mathias): cuando la lengua de Rosa te atrapa, NO te come de una. Tienes que apretar L (o tocar el
 // botón) 10 veces antes de que se acabe el tiempo para soltarte. Si no alcanzas… te come
 export const FORCEJEO = { veces: 10, tiempo: 2.5, descansoRosa: 4 };
 export const nuevoForcejeo = () => ({ t: 0, apretadas: 0 });
@@ -431,7 +453,17 @@ export const nuevoForcejeo = () => ({ t: 0, apretadas: 0 });
 export function apretarL(f) { f.apretadas++; return f.apretadas >= FORCEJEO.veces ? 'suelta' : null; }
 // Cada cuadro. Devuelve 'come' si se acabó el tiempo sin soltarte
 export function tickForcejeo(f, dt) { f.t += dt; return f.apretadas < FORCEJEO.veces && f.t >= FORCEJEO.tiempo ? 'come' : null; }
-// Te soltaste: Rosa recoge el brazo y descansa un rato (para que alcances a escapar)
+// 😱 No apretaste a tiempo: la lengua se CONTRAE (idea de Mathias) y te arrastra hacia su boca, cada vez más rápido.
+// t: segundos desde que empezó a contraerse. Mueve a j y devuelve true cuando ya estás frente a su boca
+export const CONTRAE = { acelera: 60, frente: 3 };   // m/s² y a cuántos metros de Rosa te deja
+export function contraer(j, r, t, dt) {
+  const dx = r.x - j.x, dz = r.z - j.z, d = Math.hypot(dx, dz), falta = d - CONTRAE.frente;
+  if (falta <= 0) return true;
+  const paso = Math.min(falta, CONTRAE.acelera * t * dt);
+  j.x += dx / d * paso; j.z += dz / d * paso;
+  return falta - paso < 0.01;
+}
+// Te soltaste: la lengua vuelve con Rosa y ella descansa un rato (para que alcances a escapar)
 export function soltarDeRosa(r) { r.modo = 'recoger'; r.descanso = FORCEJEO.descansoRosa; }
 
 // 🖥️ LOS MINIJUEGOS: cada uno está en una computadora vieja, escondida adentro de un edificio
