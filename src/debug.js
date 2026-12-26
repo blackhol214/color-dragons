@@ -368,6 +368,7 @@ export const ROSA = {
   lenguaVuelve: 14, // m/s a los que la recoge si falla
   lenguaLlega: 20,  // metros que vuela antes de caer
   lenguaToca: 1,    // si te pasa a menos de esto, te atrapa
+  seVa: 10, huye: 9, // si te sueltas, se va lejos: estos segundos, a estos m/s (y mientras se va, no te atrapa)
   descansa: 3,     // si falla (la esquivaste), la lengua vuelve y ella descansa estos segundos
 };
 export const nuevaRosa = (x = 285, z = 10) => ({ x, z, y: 0, rot: 0, modo: 'buscar', objetivo: null, vel: 0, trabado: 0, lengua: 0, punta: null, dir: null, descanso: 0 });
@@ -411,6 +412,20 @@ export function tickRosa(r, dt, j, azar = Math.random) {
     r.lengua = Math.max(0, d - ROSA.lenguaVuelve * dt);
     if (d > 0) { const k = r.lengua / d; r.punta = { x: r.x + (r.punta.x - r.x) * k, z: r.z + (r.punta.z - r.z) * k }; }
     if (r.lengua <= 0) { r.modo = 'buscar'; r.punta = null; r.dir = null; r.objetivo = null; r.descanso = Math.max(r.descanso, ROSA.descansa); }
+    return null;
+  }
+  // 👋 Te soltaste: se va lejos y no te hace caso. (Antes se quedaba pegada a ti y te atrapaba otra vez enseguida: no había escape.
+  // Bug encontrado por Mathias)
+  if (r.seVa > 0) {
+    r.seVa -= dt;
+    if (!r.objetivo || Math.hypot(r.objetivo.x - r.x, r.objetivo.z - r.z) < 1) {
+      let p = puntoEnCalle(azar);   // el lugar más lejos de ti, de varios al azar
+      for (let k = 0; k < 20; k++) { const q = puntoEnCalle(azar); if (Math.hypot(q.x - j.x, q.z - j.z) > Math.hypot(p.x - j.x, p.z - j.z)) p = q; }
+      r.objetivo = p; r.via = null;
+    }
+    const v = rumbo(r, r.objetivo, azar); mover(r, dt, v.x, v.z, ROSA.huye, false);
+    if (!r.objetivo) r.via = null;
+    if (r.seVa <= 0) r.objetivo = null;
     return null;
   }
   const mismo = edificioEn(r.x, r.z) === edificioEn(j.x, j.z);
@@ -463,8 +478,8 @@ export function contraer(j, r, t, dt) {
   j.x += dx / d * paso; j.z += dz / d * paso;
   return falta - paso < 0.01;
 }
-// Te soltaste: la lengua vuelve con Rosa y ella descansa un rato (para que alcances a escapar)
-export function soltarDeRosa(r) { r.modo = 'recoger'; r.descanso = FORCEJEO.descansoRosa; }
+// Te soltaste: la lengua vuelve con Rosa y ella se va lejos (para que alcances a escapar)
+export function soltarDeRosa(r) { r.modo = 'recoger'; r.descanso = FORCEJEO.descansoRosa; r.seVa = ROSA.seVa; }
 
 // 🖥️ LOS MINIJUEGOS: cada uno está en una computadora vieja, escondida adentro de un edificio
 export const MINIJUEGOS = [{ id: 'yellow', edificio: 'B-08' }, { id: 'papeles', edificio: 'B-15' }];   // (el B-15 lo eligió Mathias)

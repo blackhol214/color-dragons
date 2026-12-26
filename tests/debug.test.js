@@ -476,4 +476,11 @@ describe('💪 forcejear con Rosa: apretar L 10 veces (idea de Mathias)', () => 
     for (let i = 0; i < 40; i++) tickRosa(r, 0.05, { x: 350, z: 9, oculto: false }, () => 0.5);
     expect(r.lengua).toBe(0); expect(r.descanso).toBeGreaterThan(1);
   });
+  it('si te sueltas pegado a ella, se va lejos y no te atrapa otra vez (bug encontrado por Mathias)', () => {
+    for (const [x, z] of [[350, 10], [299, -25], [390, 5]]) {   // tú te quedas quieto, a 1 metro
+      const r = nuevaRosa(x, z), j = { x: x + 1, z, oculto: false }, evs = []; r.modo = 'lanzar'; r.lengua = 1; r.punta = { x: x + 1, z }; soltarDeRosa(r);
+      for (let i = 0; i < 9 * 60; i++) { const e = tickRosa(r, 1 / 60, j); if (e) evs.push(e); }
+      expect(evs).toEqual([]); expect(Math.hypot(r.x - j.x, r.z - j.z)).toBeGreaterThan(15);
+    }
+  });
 });

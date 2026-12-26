@@ -168,8 +168,11 @@ function remiendo(m) {
     transformed += normal * sin(wq.x * 3.1 + wq.z * 2.3) * sin(wq.y * 2.7) * 0.008 * packAbollar * smoothstep(0.12, 0.6, length(wq));
   }
   vPackPos = position * packTam;
-  vPackNrm = normal;`).replace('#include <project_vertex>', `#include <project_vertex>
-  vPackBorde = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(-mvPosition.xyz)));   // 1 = en el borde (lo ves de costado)`);
+  // 🐛 Hay figuras que no dicen hacia dónde miran (la cinta de los caminos): su normal es 0 y la cuenta daba un número roto
+  // (el camino amarillo salía negro y los de luz desaparecían). Si no dice nada, hacemos como que mira hacia arriba
+  vec3 packN = dot(normal, normal) > 0.0001 ? normal : vec3(0.0, 1.0, 0.0);
+  vPackNrm = packN;`).replace('#include <project_vertex>', `#include <project_vertex>
+  vPackBorde = 1.0 - abs(dot(normalize(normalMatrix * packN), normalize(-mvPosition.xyz)));   // 1 = en el borde (lo ves de costado)`);
     shader.fragmentShader = `varying vec3 vPackPos;
 varying vec3 vPackNrm;
 varying float vPackBorde;
