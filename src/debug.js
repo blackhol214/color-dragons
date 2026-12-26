@@ -63,9 +63,7 @@ export const CYAN = {
   sube: 7,                            // qué tan rápido sube o baja (m/s)
   aterriza: 2,                        // a esta distancia de ti deja de avanzar y aterriza enfrente (Mathias: ¡2 metros como máximo!)
   espera: 8,                          // segundos que espera al lado de tu caja antes de quitártela
-  plazo: 30,                          // ⏱️ segundos que tienes para cerrar los popups
-  cerca: 6,                           // a los 30 s te mata si está a menos de esto
-  descanso: 10,                       // después de que cierras los popups, no te busca en estos segundos
+  descanso: 10,                       // después de llevarte, no te busca en estos segundos
   glitch: 0.7,                        // lo que dura el glitch antes de aparecer lejos
   lejos: 45,                          // …a cuántos metros de ti aparece (como mínimo)
 };
@@ -96,12 +94,13 @@ function siguientePaso(c, suyo, x, z) {
   if (tuyo && tuyo !== suyo) { const p = puertaDe(tuyo); return Math.hypot(c.x - p.x, c.z - (p.z + 1)) < 0.8 ? { x: p.x, z: p.z - 1 } : { x: p.x, z: p.z + 1 }; }
   return { x, z };
 }
-const empezarPopups = c => { c.modo = 'popups'; c.popups = 2; c.cerrados = 0; c.cuenta = 0; c.vel = 0; c.volando = false; return 'popups'; };
+// 🛸 Te alcanzó: te agarra y a volar (Mathias: "que me lleve a volar ANTES, y mientras vuela me pone los popups, así más difícil >:)")
+const agarrar = c => { c.modo = 'llevar'; c.popups = 0; c.cerrados = 0; c.cuenta = 0; c.vel = 0; c.vuelo = { t: 0, pasada: 0, meta: null, tp: 0, dir: null }; return 'agarra'; };
 // Bajar (sin avanzar)
 const bajar = (c, dt) => { c.volando = false; c.vel = 0; c.y = Math.max(0, c.y - CYAN.sube * dt); };
 
 // Cada cuadro. j: tú ({ x, z, oculto }). Devuelve lo que pasó: 'te-vio' (despegó), 'espera' (aterrizó al lado de tu caja),
-// 'quita-caja' (te quitó la caja: ¡popups!), 'popups' (aterrizó enfrente tuyo), 'cerro' (cerraste todos), 'mata', o null
+// 'agarra' (te alcanzó: ¡te lleva volando!), 'quita-caja' (te quitó la caja, y también te lleva), 'popups' (ya arriba, te tapa la vista), 'suelta' (se cansó y te soltó), o null
 export function tickCyan(c, dt, j, azar = Math.random) {
   const dist = Math.hypot(j.x - c.x, j.z - c.z);
   if (c.expulsion) { tickExpulsion(c, dt); return null; }   // 🚀 (estabas jugando un minijuego: sale volando lejos)
@@ -116,21 +115,12 @@ export function tickCyan(c, dt, j, azar = Math.random) {
     }
     return null;
   }
-  // 🪟 Con los popups abiertos: no te suelta (aunque te metas en la caja) y cuenta los segundos
-  if (c.modo === 'popups') {
-    if (c.popups <= 0) { c.modo = 'pasear'; c.descanso = CYAN.descanso; c.glitch = CYAN.glitch; c.vel = 0; return 'cerro'; }
-    c.cuenta += dt;
-    if (c.cuenta >= CYAN.plazo && dist < CYAN.cerca) return 'mata';
-    if (c.y > 0) bajar(c, dt);
-    else if (dist > 1.6) mover(c, dt, j.x, j.z, CYAN.camina * 1.6, false);
-    else c.vel = 0;
-    return null;
-  }
+  if (c.modo === 'llevar') return tickVuelo(c, dt, j.dragones || [], azar);
   // 📦 Esperando al lado de tu caja: si sales, ¡popups! Si no, después de un rato te quita la caja
   if (c.modo === 'esperar') {
     c.vel = 0; c.cuenta += dt;
-    if (!j.oculto) return empezarPopups(c);
-    if (c.cuenta >= CYAN.espera) { empezarPopups(c); return 'quita-caja'; }
+    if (!j.oculto) return agarrar(c);
+    if (c.cuenta >= CYAN.espera) { agarrar(c); return 'quita-caja'; }
     return null;
   }
   // ✈️ Te vio: vuela hacia ti sin detenerse (aunque te escondas: ya te fijó) y aterriza enfrente
@@ -139,7 +129,7 @@ export function tickCyan(c, dt, j, azar = Math.random) {
       bajar(c, dt);
       if (c.y > 0.05) return null;
       if (j.oculto) { c.modo = 'esperar'; c.cuenta = 0; return 'espera'; }
-      return empezarPopups(c);
+      return agarrar(c);
     }
     // si estás adentro de un edificio: vuela hasta la puerta, aterriza ahí y entra caminando
     const tuyo = edificioEn(j.x, j.z), puerta = tuyo && puertaDe(tuyo);
@@ -155,6 +145,58 @@ export function tickCyan(c, dt, j, azar = Math.random) {
   mover(c, dt, c.objetivo.x, c.objetivo.z, CYAN.camina, false);
   return null;
 }
+// 🛸 EL VUELO (idea de Mathias): cuando te alcanza, Cyan te lleva volando por encima de los otros dragones.
+// Con ESPACIO te sueltas: si caes sobre un dragón (MENOS Azul) rebotas y él queda mareado. Si no… quedas aturdido en el piso
+export const VUELO = {
+  alto: 13, sube: 9,      // a cuántos metros vuela contigo, y qué tan rápido sube
+  vel: 9,                 // m/s volando contigo
+  cuelga: 2.2,            // cuánto cuelgas debajo de él
+  pasadas: 4,             // por encima de cuántos dragones pasa antes de cansarse y soltarte
+  pasadaMax: 6,           // segundos por pasada, como mucho (si un dragón se escapa, va por otro)
+  sigue: 9,               // después de pasar por encima, sigue derecho estos metros
+  radio: 0.95,            // caes "sobre" un dragón si estás a menos de esto de su centro (lo eligió Mathias: "vamos a hacerlo difícil")
+  cabeza: 2.4,            // a esta altura está la cabeza de los dragones
+  mareo: 7, rebote: 13,   // segundos que queda mareado · qué tan alto rebotas (m/s)
+  aturde: 3.5,            // segundos aturdido si fallas
+};
+// ¿Se puede caer sobre él? (los que están adentro de un edificio, divididos o volando lejos, no)
+const esColchon = d => d && !d.expulsion && !(d.minis && d.minis.length) && !edificioEn(d.x, d.z);
+function tickVuelo(c, dt, dragones, azar) {
+  const v = c.vuelo; v.t += dt; c.volando = true;
+  c.y = Math.min(VUELO.alto, c.y + VUELO.sube * dt);
+  if (c.y < 9) { c.vel = 0; return null; }   // (primero sube, para no chocar con los techos)
+  if (!v.anuncios) { v.anuncios = true; c.popups = 2; return 'popups'; }   // 🪟 ya arriba: ¡popups! Te tapan la mira, ciérralos rápido
+  if (v.pasada >= VUELO.pasadas) {   // se cansó: te suelta, pero no encima de un techo
+    if (!edificioEn(c.x, c.z)) return 'suelta';
+    c.x += Math.sin(c.rot) * VUELO.vel * dt; c.z += Math.cos(c.rot) * VUELO.vel * dt; return null;
+  }
+  if (!v.meta) {   // ¿por encima de quién pasa ahora? Primero Rosa (la primera de la lista); después, cualquiera distinto al anterior
+    const hay = dragones.filter(d => esColchon(d) && d !== v.ultimo);
+    v.meta = !hay.length ? puntoEnCalle(azar) : v.pasada === 0 ? hay[0] : hay[Math.floor(azar() * hay.length) % hay.length];
+    v.tp = 0; v.dir = null;
+  }
+  v.tp += dt;
+  const dx = v.meta.x - c.x, dz = v.meta.z - c.z, d = Math.hypot(dx, dz), antes = v.dir;
+  if (!antes && d > 0.8) c.rot = Math.atan2(dx, dz);
+  if (!antes && d <= 0.8) { v.dir = { x: Math.sin(c.rot), z: Math.cos(c.rot) }; v.falta = VUELO.sigue; }   // ya está encima: sigue derecho
+  c.x += Math.sin(c.rot) * VUELO.vel * dt; c.z += Math.cos(c.rot) * VUELO.vel * dt; c.vel = VUELO.vel;
+  c.x = Math.max(BORDE.x0, Math.min(BORDE.x1, c.x)); c.z = Math.max(BORDE.z0, Math.min(BORDE.z1, c.z));   // (sin salirse del mapa)
+  if (v.dir && (v.falta -= VUELO.vel * dt) <= 0 || v.tp > VUELO.pasadaMax) { v.pasada++; v.ultimo = v.meta; v.meta = null; }
+  return null;
+}
+// Te soltaste (o te soltó): Cyan se glitchea y aparece lejos, como cuando cierras sus popups
+export function soltarDeCyan(c) { c.modo = 'pasear'; c.popups = 0; c.vuelo = null; c.objetivo = null; c.descanso = CYAN.descanso; c.glitch = CYAN.glitch; c.vel = 0; }
+// 🎯 ¿Sobre qué dragón caes? El más cercano que esté justo abajo (o null). En la lista no va Azul: él NO es un colchón
+export function caesSobre(x, z, dragones) {
+  let mejor = null, cerca = VUELO.radio;
+  for (const d of dragones) { if (!esColchon(d)) continue; const l = Math.hypot(d.x - x, d.z - z); if (l < cerca) { mejor = d; cerca = l; } }
+  return mejor;
+}
+// 💫 Mareado: no hace nada por unos segundos
+export function marear(d) { d.susto = 0; d.mareo = VUELO.mareo; d.vel = 0; if (d.punta) { d.modo = 'buscar'; d.punta = null; d.dir = null; d.lengua = 0; } else if (d.modo === 'cargar') d.modo = d.bolas ? 'pasear' : 'buscar'; }
+// 😱 Congelado del susto: le vas a caer encima (si apretaste en verde, no se quita caminando mientras caes)
+export function asustar(d) { d.susto = 1.5; d.vel = 0; }
+const mareado = (d, dt) => { if (d.susto > 0) { d.susto -= dt; d.vel = 0; return true; } if (!(d.mareo > 0)) return false; d.mareo -= dt; d.vel = 0; return true; };
 // Se mueve hacia (x, z). volar: true = va volando (bajito por la calle; alto si un edificio le tapa el camino).
 // Caminando (volar = false) nunca atraviesa paredes: si choca con una esquina, busca otro camino
 export function mover(c, dt, x, z, vel, volar = false) {
@@ -183,7 +225,7 @@ export function mover(c, dt, x, z, vel, volar = false) {
 // y después ya no sale ninguno. Devuelve cuántos popups NUEVOS salieron
 export const nuevosAlCerrar = cerrados => (cerrados <= 2 ? 2 : cerrados <= 5 ? 1 : 0);
 export function cerrarPopup(c) {
-  if (c.modo !== 'popups' || c.popups <= 0) return 0;
+  if (c.modo !== 'llevar' || c.popups <= 0) return 0;
   c.cerrados++;
   const nuevos = nuevosAlCerrar(c.cerrados);
   c.popups += nuevos - 1;
@@ -316,6 +358,7 @@ const flotarHacia = (d, x, z, vel, dt) => {
 };
 // 🟣 04: flota al lado de uno de los otros dragones (dragones: [{ x, z }, ...]); cada tanto cambia de dragón
 export function tick04(d, dt, dragones) {
+  if (mareado(d, dt)) return;
   if (d.expulsion) { tickExpulsion(d, dt); return; }
   d.t += dt;
   if (d.t >= PORTAL.cambia) { d.t = 0; d.cual++; }
@@ -331,6 +374,7 @@ export function salidaPortal(d04) {
 }
 // ⚫ 40: te persigue flotando; si te alcanza devuelve { ev: 'portal', destino } (sales por 04). Si no, null
 export function tick40(c, dt, j, d04, azar = Math.random) {
+  if (mareado(c, dt)) return null;
   if (c.expulsion) { tickExpulsion(c, dt); return null; }
   if (c.descanso > 0) c.descanso -= dt;
   const dist = Math.hypot(j.x - c.x, j.z - c.z);
@@ -385,6 +429,7 @@ function chocaPared(antes, ahora) {
 }
 // Cada cuadro. Devuelve 'carga' (abrió la boca), 'lanza' (te lanzó la lengua), 'falla' (la esquivaste), 'enreda' (te atrapó: te come) o null
 export function tickRosa(r, dt, j, azar = Math.random) {
+  if (mareado(r, dt)) return null;
   if (r.expulsion) { tickExpulsion(r, dt); return null; }
   if (r.descanso > 0) r.descanso -= dt;
   const dist = Math.hypot(j.x - r.x, j.z - r.z);
@@ -561,6 +606,7 @@ export function tickVerde(v, dt, j, azar = Math.random) {
   }
   v.manchas = v.manchas.filter(m => m.vida > 0);
   if (v.expulsion) { tickExpulsion(v, dt); return ev; }   // 🚀 (estabas jugando un minijuego: sale volando lejos)
+  if (mareado(v, dt)) return ev;
   // 3) el cerebro de Mathias: ¿comer o escupir?
   if (!j.oculto && Math.hypot(j.x - v.x, j.z - v.z) < VERDE.come && edificioEn(j.x, j.z) === edificioEn(v.x, v.z)) return 'come';
   v.espera -= dt;
@@ -594,7 +640,8 @@ export function lugarBola(b) {
 // Un TAXI LOCO: corre a toda velocidad por todo el lugar. Si te ve de cerca, se divide en 4 minis (cada uno con un cuerno), que te
 // llevan a empujones hacia un lugar AL AZAR: te pueden salvar de Cyan… o llevarte directo a él. Después se juntan y sigue corriendo
 export const NARANJA = {
-  corre: 20,              // m/s: a toda velocidad (tú corres a 12)
+  corre: 14,              // m/s: el grande, por todo el lugar (tú corres a 12)
+  corren: 20,             // m/s: los minis, a toda velocidad
   vista: 15, campo: 75,   // hasta dónde te ve (solo de cerca), y cuántos grados hacia cada lado de donde corre
   minis: 4,
   toca: 1.5,              // un mini te empuja si está a menos de esto…
@@ -630,6 +677,7 @@ function lugarAlAzar(j, azar) {
 // Deja en n.empuje hacia dónde te están empujando ({ x, z } en m/s) o null
 export function tickNaranja(n, dt, j, azar = Math.random) {
   n.empuje = null; n.t += dt;
+  if (mareado(n, dt)) return null;
   if (n.expulsion) { tickExpulsion(n, dt); return null; }
   if (n.modo === 'correr') {
     n.descanso = Math.max(0, n.descanso - dt);
@@ -665,7 +713,7 @@ export function tickNaranja(n, dt, j, azar = Math.random) {
       let ax = j.x - dx * 0.9 - dz * lado, az = j.z - dz * 0.9 + dx * lado;
       if (edificioEn(ax, az) !== casa) { ax = j.x; az = j.z; }
       const p = casa ? { x: ax, z: az } : rumbo(m, { x: ax, z: az }, azar);
-      if (Math.hypot(p.x - m.x, p.z - m.z) > 0.05) mover(m, dt, p.x, p.z, NARANJA.corre, false);
+      if (Math.hypot(p.x - m.x, p.z - m.z) > 0.05) mover(m, dt, p.x, p.z, NARANJA.corren, false);
       m.rot = Math.atan2(j.x - m.x, j.z - m.z);
       const atras = (m.x - j.x) * dx + (m.z - j.z) * dz < 0.3;   // solo empuja el que está de tu lado contrario al lugar
       if (atras && Math.hypot(m.x - j.x, m.z - j.z) < NARANJA.toca) pegados.push(m);
@@ -689,7 +737,7 @@ export function tickNaranja(n, dt, j, azar = Math.random) {
   let lejos = 0;
   for (const m of n.minis) {
     if (Math.hypot(m.x - n.x, m.z - n.z) < 0.6) continue;
-    lejos++; const p = edificioEn(m.x, m.z) || edificioEn(n.x, n.z) ? n : rumbo(m, { x: n.x, z: n.z }, azar); mover(m, dt, p.x, p.z, NARANJA.corre, false);
+    lejos++; const p = edificioEn(m.x, m.z) || edificioEn(n.x, n.z) ? n : rumbo(m, { x: n.x, z: n.z }, azar); mover(m, dt, p.x, p.z, NARANJA.corren, false);
   }
   if (lejos && n.t < 6) return null;
   n.minis = []; n.modo = 'correr'; n.t = 0; n.objetivo = null; n.via = null; n.descanso = NARANJA.descanso;

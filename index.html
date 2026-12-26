@@ -165,7 +165,7 @@
   #codigoTeclas button { height:52px; border:0; border-radius:12px; background:#3a4a4e; color:#fff; font:700 22px system-ui, sans-serif; cursor:pointer; touch-action:manipulation; }
   #codigoTeclas button.ok { background:#2fae4e; }
   /* 💻 Los popups de Cyan: ventanas de publicidad viejas que tapan la pantalla y tiemblan (se cierran con ✕) */
-  .popupCyan { position:fixed; z-index:40; width:min(78vw, 340px); border:3px solid #0a0a0a; background:#f3f3f3; box-shadow:8px 8px 0 #000; font:700 15px system-ui, sans-serif; animation:popupTiembla .18s infinite; }
+  .popupCyan { cursor:pointer; touch-action:manipulation; user-select:none; position:fixed; z-index:40; width:min(78vw, 340px); border:3px solid #0a0a0a; background:#f3f3f3; box-shadow:8px 8px 0 #000; font:700 15px system-ui, sans-serif; animation:popupTiembla .18s infinite; }
   .popupCyan[hidden] { display:none; }
   .popupCyan .barra { display:flex; align-items:center; justify-content:space-between; padding:4px 6px; background:linear-gradient(90deg,#1b2fd1,#2ec4d6); color:#fff; font:700 13px monospace; }
   .popupCyan .barra button { width:34px; height:28px; border:2px solid #000; background:#d9d9d9; font:900 18px monospace; cursor:pointer; touch-action:manipulation; }
@@ -377,11 +377,11 @@ import { DRAGONES, MODOS, PLATO, nuevosDragones, tickDragones, PUERTAS_AUTO } fr
 import { crearDragon, animarDragon, crearAlitas } from './src/criaturas.js?v=19';
 import { crearVerde, animarVerde } from './src/verde.js?v=6';   // 🟢 la marioneta de trapo
 import { crearNaranja, animarNaranja } from './src/naranja.js?v=2';   // 🟠 el bloque con cuernos
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=56';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=58';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=26';
 import * as F from './src/fiesta.js?v=22';
-import * as DN from './src/debug.js?v=32';
+import * as DN from './src/debug.js?v=38';
 import { PACKS, leerPack, packDeTecla, aplicarPack, lienzoMuestra } from './src/texturas.js?v=9';
 import * as MJ from './src/minijuegos.js?v=4';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
@@ -1497,7 +1497,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function usarE() { if (fantasma) return; const u = queUsar(); if (u) u.hacer(); }
   usarBtn.addEventListener('click', e => { usarE(); e.currentTarget.blur(); });
   // 🔧 Para probar: con ?debug en el link, la consola puede ver y mover al jugador (window.cd)
-  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, get verde() { return verde; }, get verdeCuerpo() { return verdeCuerpo; }, get naranja() { return naranja; }, PUERTAS_AUTO, apagonPrueba: () => { empezarNoche(nuevaNoche(5)); noche.saltada = true; agarrarLinterna(); }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
+  if (new URLSearchParams(location.search).has('debug')) window.cd = { ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, get verde() { return verde; }, get verdeCuerpo() { return verdeCuerpo; }, get naranja() { return naranja; }, get vuelo() { return vuelo; }, get aturdido() { return aturdido; }, PUERTAS_AUTO, apagonPrueba: () => { empezarNoche(nuevaNoche(5)); noche.saltada = true; agarrarLinterna(); }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
   // La caja puesta: las solapas se cierran, y al caminar se bambolea un poquito
   function moverCaja(caja, puesta, caminando, dt, t) {
     caja.obj.visible = puesta;
@@ -2834,7 +2834,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     cuarenta = ceroCuatro = null; cuarentaCuerpo.obj.visible = ceroCuatroCuerpo.obj.visible = false;
     rosa = null; animarRosa(0); verde = null; animarDeVerde(0); naranja = null; animarDeNaranja(0);
     terminarForcejeo();
-    quitarYellowGlitch(); aturdido = 0; updateAturdido(0);
+    quitarYellowGlitch(); aturdido = 0; updateAturdido(0); vuelo = null; updateVuelo(0); animarMareos(); animarAgarres(0);
     cerrarMinijuego();
     for (const c of cuerposDragon.values()) c.obj.visible = false;
     for (const m of mallasObjetos) scene.remove(m);
@@ -3692,6 +3692,87 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (aturdido > 0) { aturdido = Math.max(0, aturdido - dt); ps.vel.x *= 0.9; ps.vel.z *= 0.9; }
     estrellasYo.forEach((e, i) => { e.visible = aturdido > 0; const an = t * 5 + i * 2.1; e.position.set(ps.pos.x + Math.cos(an) * 0.6, ps.pos.y + 2.4, ps.pos.z + Math.sin(an) * 0.6); });
   }
+  // 🛸 EL VUELO con Cyan (idea de Mathias): null · 'lleva' (cuelgas de él) · 'cae' (te soltaste)
+  let vuelo = null, espacioAntes = false;
+  const noTeVen = () => oculto() || !!minijuego || !!vuelo;   // (los demás no te atacan mientras juegas en la compu o vas por el aire)
+  const colchones = () => [rosa, verde, naranja, cuarenta, ceroCuatro].filter(Boolean);   // sobre quién puedes caer: todos MENOS Azul
+  // La mira en el piso: roja si vas a caer al suelo, VERDE si hay un dragón justo abajo
+  const mira = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 32), new THREE.MeshBasicMaterial({ color: 0xff4040, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+  mira.rotation.x = -Math.PI / 2; mira.renderOrder = 5; mira.visible = false; mira.userData.sinPack = true; mira.material.userData.sinPack = true; scene.add(mira);
+  // 🔌 Sus 4 patas de cable se estiran, te dan vueltas y te aprietan (Mathias: "debería llevarme con sus cables"). Cada una son 2 cables trenzados
+  const agarres = [0, 1, 2, 3].map(() => {
+    const hilos = [0, 1].map(k => { const m = new THREE.Mesh(new THREE.BufferGeometry(), MATS_CABLE[k]); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
+    const enchufe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.26), lambert(0xd8d8d0)); enchufe.visible = false; scene.add(enchufe);
+    return { hilos, enchufe };
+  });
+  let vueloT = 0;
+  const _cadera = new THREE.Vector3();
+  function animarAgarres(dt) {
+    const si = vuelo === 'lleva' && !!cyan;
+    vueloT = si ? vueloT + dt : 0;
+    cyanCuerpo.patas.forEach((p, i) => {
+      const g = agarres[i]; p.cadera.visible = !si; g.enchufe.visible = si; for (const h of g.hilos) h.visible = si;
+      if (!si) return;
+      p.cadera.getWorldPosition(_cadera);
+      const yo = ps.pos, alto = i < 2 ? 0.85 : 0.35, giro = i % 2 ? 1 : -1, a0 = Math.atan2(_cadera.z - yo.z, _cadera.x - yo.x), camino = [_cadera.clone()];
+      for (let q = 1; q <= 3; q++) { const f = q / 4, x = yo.x + Math.cos(a0) * 0.95, z = yo.z + Math.sin(a0) * 0.95; camino.push(new THREE.Vector3(_cadera.x + (x - _cadera.x) * f, _cadera.y + (yo.y + alto + 0.4 - _cadera.y) * f, _cadera.z + (z - _cadera.z) * f)); }
+      for (let q = 0; q <= 16; q++) { const f = q / 16, a = a0 + giro * f * Math.PI * 3.5, r = 0.72 + Math.sin(t * 9 + i) * 0.015; camino.push(new THREE.Vector3(yo.x + Math.cos(a) * r, yo.y + alto + 0.38 - f * 0.38, yo.z + Math.sin(a) * r)); }
+      const curva = new THREE.CatmullRomCurve3(camino), hasta = Math.min(1, 0.15 + vueloT / 0.45);   // (se estiran rapidísimo hasta enrollarte)
+      g.hilos.forEach((h, k) => {
+        const pts = []; for (let q = 0; q <= 44; q++) { const p2 = curva.getPoint(q / 44 * hasta), a = q * 0.75 + k * Math.PI; p2.y += Math.sin(a) * 0.055; p2.x += Math.cos(a) * 0.035; p2.z += Math.cos(a) * 0.035; pts.push(p2); }
+        h.geometry.dispose(); h.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 66, 0.055, 6);
+      });
+      g.enchufe.position.copy(curva.getPoint(hasta)); g.enchufe.rotation.y = -a0;
+    });
+  }
+  function empezarVuelo() {
+    if (forcejeo) { terminarForcejeo(); if (rosa) DN.soltarDeRosa(rosa); }   // (Cyan te arranca de la lengua de Rosa)
+    if (escondido) alternarEscondite();
+    enCaja = false; aturdido = 0; mostrarPopups(false);
+    const casa = DN.edificioEn(cyan.x, cyan.z) || DN.edificioEn(ps.pos.x, ps.pos.z);
+    if (casa) { const p = DN.puertaDe(casa); cyan.x = p.x; cyan.z = p.z + 2.5; }   // (si estaban adentro: primero te saca por la puerta)
+    vuelo = 'lleva'; espacioAntes = true; ps.vel.set(0, 0, 0);
+    if (amb) amb.bip('portal');
+    showToast(tr(IS_TOUCH ? 'vuelo.agarraTouch' : 'vuelo.agarra'), true, 6000);
+  }
+  function updateVuelo(dt) {
+    mira.visible = !!vuelo; if (!vuelo) return;
+    const mirar = 1 - Math.exp(-dt * 3);   // 🎥 la cámara mira hacia abajo, para que veas la mira y a los dragones
+    camPitch += (1.15 - camPitch) * mirar; fpPitch += (-1.3 - fpPitch) * mirar;
+    const abajo = DN.caesSobre(ps.pos.x, ps.pos.z, colchones());
+    mira.position.set(ps.pos.x, 0.08, ps.pos.z); mira.material.color.setHex(abajo ? 0x3dff6e : 0xff4040); mira.scale.setScalar(abajo ? 1.25 + Math.sin(t * 14) * 0.15 : 1);
+    if (vuelo === 'lleva') {
+      if (!cyan) { vuelo = 'cae'; return; }
+      const k = 1 - Math.exp(-dt * 12);
+      ps.pos.x += (cyan.x - ps.pos.x) * k; ps.pos.z += (cyan.z - ps.pos.z) * k; ps.pos.y += (Math.max(0.05, cyan.y - DN.VUELO.cuelga) - ps.pos.y) * k;
+      ps.vel.set(0, 0, 0); ps.onGround = false; ps.floorY = 0;
+      const aprieta = !!keys.Space && !espacioAntes; espacioAntes = !!keys.Space;
+      if ((aprieta && ps.pos.y > 6) || (debugN && debugN.fase !== 'jugando')) { DN.soltarDeCyan(cyan); vuelo = 'cae'; if (abajo) DN.asustar(abajo); mostrarPopups(false); if (amb) amb.bip('latigo'); }
+      return;
+    }
+    // Cayendo: ¿sobre la cabeza de un dragón… o al piso?
+    if (abajo && ps.pos.y < DN.VUELO.cabeza && ps.vel.y < 0) {
+      DN.marear(abajo); vuelo = null; mira.visible = false; camPitch = 0.45; fpPitch = 0;
+      const dx = ps.pos.x - abajo.x, dz = ps.pos.z - abajo.z, l = Math.hypot(dx, dz) || 1;
+      ps.pos.y = DN.VUELO.cabeza; ps.vel.set((dx || 1) / l * 6, DN.VUELO.rebote, dz / l * 6); ps.onGround = false;   // ¡BOING!
+      if (amb) amb.bip('salto');
+      showToast(tr('vuelo.boing'), false, 3000);
+    } else if (ps.onGround) {
+      vuelo = null; mira.visible = false; aturdido = DN.VUELO.aturde; camPitch = 0.45; fpPitch = 0;
+      if (amb) amb.choque(1);
+      showToast(tr('vuelo.splat'), true, 3000);
+    }
+  }
+  // 💫 Los dragones mareados se tambalean, con estrellitas girando arriba
+  const mareos = Array.from({ length: 5 }, () => estrellasYo.map(e => { const c = e.clone(); c.scale.setScalar(0.6); c.visible = false; scene.add(c); return c; }));
+  function animarMareos() {
+    [[rosa, rosaCuerpo], [verde, verdeCuerpo], [naranja, naranjaCuerpo], [cuarenta, cuarentaCuerpo], [ceroCuatro, ceroCuatroCuerpo]].forEach(([d, k], i) => {
+      const si = !!d && d.mareo > 0;
+      if (si) k.obj.rotation.z = Math.sin(t * 5) * 0.22; else if (k.tambalea) k.obj.rotation.z = 0;
+      k.tambalea = si;
+      mareos[i].forEach((e, q) => { e.visible = si; if (si) { const an = t * 5 + q * 2.1; e.position.set(d.x + Math.cos(an) * 1.1, 3.6, d.z + Math.sin(an) * 1.1); } });
+    });
+  }
   // 🟡👾 YELLOW GLITCHEADO (lo invoca Azul): un Yellow sin colores, con la textura de "falta la textura" (cuadros rosa y negro),
   // que parpadea y se descompone. Te persigue aunque estés en tu caja, atraviesa paredes y te saca de la caja
   const yellowGlitchCuerpo = (() => {
@@ -4019,8 +4100,8 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     el.innerHTML = `<div class="barra"><span>${a.titulo}</span><button type="button" aria-label="Cerrar">✕</button></div><img alt=""><div class="texto">${a.texto}<small>${a.abajo}</small></div>`;
     el.querySelector('img').src = fotosAnuncio[i].url;
     el.style.left = `${2 + Math.random() * 52}vw`; el.style.top = `${6 + Math.random() * 48}vh`;
-    el.querySelector('button').addEventListener('click', e => {
-      e.stopPropagation(); el.remove();
+    el.addEventListener('pointerdown', e => {   // tocarlo en CUALQUIER parte lo cierra (Mathias: solo con la ✕ era injustamente difícil)
+      e.preventDefault(); e.stopPropagation(); if (!el.isConnected) return; el.remove();
       if (!cyan) return;
       const nuevos = DN.cerrarPopup(cyan);
       for (let k = 0; k < nuevos; k++) nuevoPopup();
@@ -4086,7 +4167,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     return { mj, x: c.x, z: c.z, pantalla, pantallaTex };
   });
   function compuCerca() {
-    if (!debugN || debugN.fase !== 'jugando' || minijuego || (cyan && cyan.modo === 'popups')) return null;
+    if (!debugN || debugN.fase !== 'jugando' || minijuego || vuelo) return null;
     const c = compus.find(q => Math.hypot(ps.pos.x - q.x, ps.pos.z - (q.z + 0.6)) < DN.CERCA_COMPU);
     return c && !debugN.hechos.has(c.mj.id) ? c : null;
   }
@@ -4155,9 +4236,13 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function sacarFotoAzul() {
     if (fotoAzulMJ) return;
     const k = azulCuerpo, antes = k.mats.map(m => m.opacity);
-    k.mats.forEach(m => { m.opacity = 1; m.transparent = false; });   // (por si estaba camuflado justo ahora)
+    // Por si estaba camuflado o estrellado justo ahora: cuerpo sólido (si no, el fondo blanco se pinta encima), sus 25 ojos y parado derecho.
+    // (animarAzul lo deja como estaba en el siguiente cuadro)
+    k.mats.forEach(m => { m.opacity = 1; m.transparent = false; m.depthWrite = true; });
+    for (const o of k.ojos) { o.ojo.visible = o.pup.visible = true; o.ojo.material = k.mats[2]; o.pup.material = k.mats[3]; }
+    k.cuerpo.rotation.set(0, k.cuerpo.rotation.y, 0.14); k.cuerpo.position.x = 0; k.estrellas.forEach(e => { e.visible = false; });
     fotoAzulMJ = sacarFoto(g => { const o = k.obj.clone(true); o.visible = true; o.position.set(0, 0, 0); o.rotation.set(0, 0.45, 0); o.traverse(q => { if (q.isSprite) q.visible = false; }); g.add(o); }, 0xffffff, 0xffffff, { enLienzo: true });
-    k.mats.forEach((m, i) => { m.opacity = antes[i]; m.transparent = antes[i] < 1; });
+    k.mats.forEach((m, i) => { m.opacity = antes[i]; m.transparent = antes[i] < 1; m.depthWrite = antes[i] > 0.5; });
   }
   // El cursor sobre la pantallita: agarrar, arrastrar y soltar (con la velocidad del mouse de los últimos instantes)
   const enLienzo = e => { const r = mjLienzo.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * MJ.ANCHO, y: (e.clientY - r.top) / r.height * MJ.ALTO, t: performance.now() }; };
@@ -4226,7 +4311,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     verde = DN.nuevoVerde(330, -30); verdeEscupio = 0;
     naranja = DN.nuevoNaranja(377, -41);
     terminarForcejeo();
-    quitarYellowGlitch(); aturdido = 0;
+    quitarYellowGlitch(); aturdido = 0; vuelo = null;
     luzCielo.intensity = 1.5; luzAmbiente.intensity = 0.6; scene.fog.color.setHex(0x3d2c36); scene.background.setHex(0x3d2c36); scene.fog.far = 140;   // (Mathias: ¡más luz! se veía muy oscuro)   // 🌫️ más claro que en el laboratorio (y la niebla rojiza, de humo)
     for (const c of cuerposDragon.values()) c.obj.visible = false;
     for (const m of mallasObjetos) scene.remove(m);
@@ -4246,20 +4331,19 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     updateMinijuego(dt);
     // 💻 Cyan
     if (cyan && !susto && d.fase === 'jugando') {
-      const ev = DN.tickCyan(cyan, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego });
-      if (ev === 'popups') mostrarPopups(true);
+      const ev = DN.tickCyan(cyan, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego, dragones: colchones() });
+      if (ev === 'popups') { mostrarPopups(true); showToast('🪟 ITS POPUP TIMEEEE!!!1!', true, 2500); }   // (en pleno vuelo)
       else if (ev === 'quita-caja') {   // 📦 esperó al lado de tu caja… y te la quitó
         if (escondido) alternarEscondite();
-        enCaja = false;
-        mostrarPopups(true);
-        showToast('🪟 ITS POPUP TIMEEEE!!!1!', true, 3000);
+        empezarVuelo();
       }
       else if (ev === 'espera') showToast(tr('debug.espera'), true, 3000);
-      else if (ev === 'cerro') { mostrarPopups(false); showToast(tr('debug.cerraste'), false, 2500); }
-      else if (ev === 'mata') { mostrarPopups(false); asustar(cyanCuerpo, 'cyan', 'Cyan', () => {}, () => {}); }
+      else if (ev === 'agarra') empezarVuelo();   // 🛸 ¡te lleva volando!
+      else if (ev === 'suelta') { DN.soltarDeCyan(cyan); vuelo = 'cae'; mostrarPopups(false); }
     }
+    updateVuelo(dt);
     // 💙 Azul
-    if (azul && !susto && d.fase === 'jugando') {
+    if (azul && !susto && !vuelo && d.fase === 'jugando') {
       const ev = DN.tickAzul(azul, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego });
       const vol = volumenPuerta(Math.hypot(ps.pos.x - azul.x, ps.pos.z - azul.z) * 0.5, false);   // (se oye desde lejos: es RUIDOSÍSIMA)
       if (ev === 'alarma' && amb) amb.alarma(vol);
@@ -4276,7 +4360,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       } else if (ev === 'mata') { aturdido = 0; mostrarPopups(false); asustar(azulCuerpo, 'azul', 'Azul', () => {}, () => {}); }
     }
     // 🟡👾 El Yellow glitcheado
-    if (yellowGlitch && !susto && d.fase === 'jugando') {
+    if (yellowGlitch && !susto && !vuelo && d.fase === 'jugando') {
       const ev = DN.tickYellowGlitch(yellowGlitch, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() });
       if (ev === 'saca') {
         const estabaEscondido = oculto();
@@ -4289,26 +4373,26 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     // 🌀 40 y 04
     if (ceroCuatro && !susto && d.fase === 'jugando') DN.tick04(ceroCuatro, dt, [cyan, azul].filter(Boolean));
     if (ceroCuatro && cuarenta && !susto && d.fase === 'jugando') {
-      const r = DN.tick40(cuarenta, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego }, ceroCuatro);
+      const r = DN.tick40(cuarenta, dt, { x: ps.pos.x, z: ps.pos.z, oculto: noTeVen() }, ceroCuatro);
       if (r && r.ev === 'portal') meterEnPortal(r.destino);
     }
     animarFantasma(cuarenta, cuarentaCuerpo, dt, 0); animarFantasma(ceroCuatro, ceroCuatroCuerpo, dt, 1.7);
     // 🩷 Rosa
     if (rosa && !susto && !forcejeo && d.fase === 'jugando') {
-      const ev = DN.tickRosa(rosa, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego });
+      const ev = DN.tickRosa(rosa, dt, { x: ps.pos.x, z: ps.pos.z, oculto: noTeVen() });
       if (ev === 'lanza' && amb) amb.bip('latigo');   // ¡fwip! (lanzó el brazo)
       else if (ev === 'enreda') { aturdido = 0; empezarForcejeo(); }   // 💪 ¡te atrapó! Ahora: aprieta L
     }
     // 🟢 Verde: te come de cerca, o escupe plasma
     if (verde && !susto && d.fase === 'jugando') {
-      const ev = DN.tickVerde(verde, dt, { x: ps.pos.x, z: ps.pos.z, aire: ps.pos.y > 0.4, oculto: oculto() || !!minijuego || !!forcejeo });
+      const ev = DN.tickVerde(verde, dt, { x: ps.pos.x, z: ps.pos.z, aire: ps.pos.y > 0.4, oculto: noTeVen() || !!forcejeo });
       if (ev === 'come') { aturdido = 0; mostrarPopups(false); asustar(verdeCuerpo, 'verde', tr('verde.nombre'), () => {}, () => {}); }
       else if (ev === 'escupe') { verdeEscupio = 0.35; if (amb && Math.hypot(ps.pos.x - verde.x, ps.pos.z - verde.z) < 30) amb.bip('latigo'); }
       else if (ev === 'alerta') showToast(tr('verde.alerta'), true, 3000);
     }
     // 🟠 Naranja: si te ve de cerca se divide, y los 4 te llevan a un lugar al azar
     if (naranja && !susto && d.fase === 'jugando') {
-      const ev = DN.tickNaranja(naranja, dt, { x: ps.pos.x, z: ps.pos.z, oculto: oculto() || !!minijuego });
+      const ev = DN.tickNaranja(naranja, dt, { x: ps.pos.x, z: ps.pos.z, oculto: noTeVen() });
       if (ev === 'split') { showToast(tr('naranja.split'), true, 3000); if (amb) amb.bip('portal'); }
       else if (ev === 'llegaron') showToast(tr('naranja.llegaron'), true, 3000);
       else if (ev === 'join' && amb && Math.hypot(ps.pos.x - naranja.x, ps.pos.z - naranja.z) < 30) amb.bip('salto');
@@ -4316,12 +4400,12 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (!susto) updateForcejeo(dt);
     animarRosa(dt); animarDeVerde(dt); animarDeNaranja(dt);
     animarYellowGlitch(dt); updateAturdido(dt);
-    animarCyan(dt); animarAzul(dt);
+    animarCyan(dt); animarAzul(dt); animarMareos(); animarAgarres(dt);
     contadorEl.hidden = false;
     document.getElementById('contadorNoche').textContent = 'DEBUG NIGHT';
     document.getElementById('contadorTexto').textContent = `🕛 ${DN.horaDe(d.reloj)} · 🕹️ ${d.hechos.size}/${DN.MINIJUEGOS.length}` + (oculto() && d.fase === 'jugando' ? tr('debug.pausa') : '') + (d.reloj >= DN.FIN && faltan > 0 && d.fase === 'jugando' ? tr('debug.faltan', { n: faltan }) : '');
     if (antes !== 'amanecio' && d.fase === 'amanecio') { cartelEl.textContent = tr('debug.sobreviviste'); cartelEl.hidden = false; }
-    if (d.fase === 'amanecio' && d.tiempo >= 5) { debugSuperada = true; debugN = null; cyan = null; azul = null; cuarenta = ceroCuatro = null; rosa = null; animarRosa(0); verde = null; animarDeVerde(0); naranja = null; animarDeNaranja(0); animarFantasma(null, cuarentaCuerpo, 0, 0); animarFantasma(null, ceroCuatroCuerpo, 0, 0); quitarYellowGlitch(); aturdido = 0; updateAturdido(0); mostrarPopups(false); animarCyan(0); animarAzul(0); empezarFinal(); }   // 🎈 ¡a la fiesta!
+    if (d.fase === 'amanecio' && d.tiempo >= 5) { debugSuperada = true; debugN = null; cyan = null; azul = null; cuarenta = ceroCuatro = null; rosa = null; animarRosa(0); verde = null; animarDeVerde(0); naranja = null; animarDeNaranja(0); animarFantasma(null, cuarentaCuerpo, 0, 0); animarFantasma(null, ceroCuatroCuerpo, 0, 0); quitarYellowGlitch(); aturdido = 0; updateAturdido(0); vuelo = null; updateVuelo(0); animarMareos(); animarAgarres(0); mostrarPopups(false); animarCyan(0); animarAzul(0); empezarFinal(); }   // 🎈 ¡a la fiesta!
   }
   // La rampa: escalones que suben hacia el norte hasta el descanso (a 3 m)
   (() => {
@@ -4645,7 +4729,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       if (firstPerson) fpPitch = Math.min(1.3, Math.max(-1.3, fpPitch - camJoy.y * 1.6 * sg * dt));
       else camPitch = Math.min(1.2, Math.max(0.1, camPitch + camJoy.y * 1.2 * sg * dt));
     }
-    const busy = !loginEl.hidden || !texMenuEl.hidden || !!escondido || !!susto || aturdido > 0 || !!minijuego || !!forcejeo || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
+    const busy = !loginEl.hidden || !texMenuEl.hidden || !!escondido || !!susto || aturdido > 0 || !!minijuego || !!forcejeo || !!vuelo || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
     if (busy) fx = fz = 0; // eligiendo usuario (o metido en el armario) no te mueves
     if (naranja && naranja.empuje && !busy) { ps.walkX += naranja.empuje.x * dt; ps.walkZ += naranja.empuje.z * dt; }   // 🟠 (los minis te empujan)
     const len = Math.hypot(fx, fz);
@@ -4688,12 +4772,12 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
         ps.pos.x += ((esc.x0 + esc.x1) / 2 - ps.pos.x) * k; ps.pos.z += ((esc.z0 + esc.z1) / 2 - ps.pos.z) * k;
       } else ps.vel.y = Math.max(ps.vel.y, -6);
     }
-    if (naranja && !escondido && ps.pos.y < 2.8) {   // 🧱 el Naranja grande es sólido
+    if (naranja && !escondido && !vuelo && ps.pos.y < 2.8) {   // 🧱 el Naranja grande es sólido
       const c = DN.chocaNaranja(naranja, ps.pos.x + ps.walkX, ps.pos.z + ps.walkZ);
       if (c) { ps.walkX += c.x; ps.walkZ += c.z; }
     }
     const enPisoAntes = ps.onGround, alturaAntes = ps.pos.y;
-    if (!escondido) physics(ps, dt, keys.Space && !busy && !esc && !enCaja);   // (con la caja puesta no se salta)
+    if (!escondido && vuelo !== 'lleva') physics(ps, dt, keys.Space && !busy && !esc && !enCaja);   // (con la caja puesta no se salta)
     sonidosDelJugador(dt, moving, enPisoAntes);
     if (esc && ps.pos.y > PISO_PRINCIPAL + 0.5) { ps.pos.y = PISO_PRINCIPAL + 0.5; ps.vel.y = 0; }   // arriba de todo: te bajas caminando
     if (ps.pos.y < PISO_SUBSUELO - 15) { ps.pos.set(spawn.x, spawn.y, spawn.z); ps.vel.set(0, 0, 0); showToast(tr('toast.caiste'), true); }
