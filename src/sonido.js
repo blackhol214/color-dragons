@@ -69,6 +69,9 @@ export const PASOS = {
   grey: { grave: 260, cae: 180, dur: 0.07, fuerza: 0.5, ruido: 0.6, filtro: 3200, cuerpo: 520, extra: 'uñas' },    // ⚫ pasos rápidos pero pequeños (tic-tic de uñas)
   yellow: { grave: 150, cae: 100, dur: 0.16, fuerza: 0.45, ruido: 0.3, filtro: 1100, cuerpo: 300, extra: 'amenaza' },   // 🟡 pasitos suaves… pero amenazantes
   white: { grave: 96, cae: 60, dur: 0.26, fuerza: 0.72, ruido: 0.6, filtro: 1000, cuerpo: 200, extra: 'gelatina' },   // ⚪ en medio de Red y Yellow (y blandito, como gelatina)
+  // 🟠 Naranja (Debug Night): saltitos sobre su punta, con un "boing" de resorte. El grande: ¡tomp! Los minis: tic-tic-tic
+  naranja: { grave: 120, cae: 62, dur: 0.18, fuerza: 0.85, ruido: 0.5, filtro: 1400, cuerpo: 240, extra: 'resorte' },
+  naranjita: { grave: 300, cae: 210, dur: 0.06, fuerza: 0.4, ruido: 0.4, filtro: 3000, cuerpo: 640, extra: 'resorte' },
   // 👟 TÚ: como en Rectángulo Verde (un "chss" cortito), pero en piso duro: un "toc" seco del taco contra las baldosas
   jugador: { grave: 190, cae: 120, dur: 0.06, fuerza: 0.32, ruido: 0.7, filtro: 4200, cuerpo: 460, extra: 'taco' },
 };
@@ -280,6 +283,7 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       if (p.extra === 'uñas') soplo(salida, t + 0.015, { buf: blancoBuf, tipo: 'highpass', frecs: [4200], dur: 0.02, vol: 0.18, ataque: 0.001 });   // ⚫ tic de uñas
       if (p.extra === 'amenaza') { tono(salida, t, { frecs: [58], dur: 0.5, vol: 0.12, ataque: 0.08 }); tono(salida, t, { frecs: [61.5], dur: 0.5, vol: 0.1, ataque: 0.08 }); }   // 🟡 dos notas graves que chocan: da miedito
       if (p.extra === 'taco') soplo(salida, t, { buf: blancoBuf, tipo: 'bandpass', frecs: [3000 + Math.random() * 1200], q: 1.2, dur: 0.05, vol: 0.5, ataque: 0.001 });   // 👟 el "chss" del zapato (cada paso un poquito distinto)
+      if (p.extra === 'resorte') tono(salida, t + 0.03, { onda: 'triangle', frecs: [p.cuerpo * 0.8, p.cuerpo * 1.9], dur: 0.1, vol: 0.22, ataque: 0.01 });   // 🟠 "boing"
       if (p.extra === 'gelatina') tono(salida, t + 0.03, { onda: 'sine', frecs: [180, 120], dur: 0.12, vol: 0.12, ataque: 0.01 });   // ⚪ "blop" blandito
       setTimeout(() => { try { salida.disconnect(); if (pan) pan.disconnect(); } catch (e) {} }, 1500);
     },

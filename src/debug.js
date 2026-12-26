@@ -572,3 +572,112 @@ export function lugarBola(b) {
   const k = Math.min(1, b.t / b.dura);
   return { x: b.x0 + (b.x1 - b.x0) * k, y: 1.75 * (1 - k) + Math.sin(k * Math.PI) * b.alto, z: b.z0 + (b.z1 - b.z0) * k };
 }
+
+// 🟠 NARANJA, el bloque con cuernos (cerebro diseñado por Mathias, en bloques de Scratch):
+//   al recibir "split": repetir 4 (crear clon de mí) · fijar <¿puede dividirse?> a falso
+//   al recibir "join": fijar <¿puede dividirse?> a verdadero
+// Un TAXI LOCO: corre a toda velocidad por todo el lugar. Si te ve de cerca, se divide en 4 minis (cada uno con un cuerno), que te
+// llevan a empujones hacia un lugar AL AZAR: te pueden salvar de Cyan… o llevarte directo a él. Después se juntan y sigue corriendo
+export const NARANJA = {
+  corre: 20,              // m/s: a toda velocidad (tú corres a 12)
+  vista: 15, campo: 75,   // hasta dónde te ve (solo de cerca), y cuántos grados hacia cada lado de donde corre
+  minis: 4,
+  toca: 1.5,              // un mini te empuja si está a menos de esto…
+  empuja: 4,              // …y cada uno te mueve a estos m/s (los 4 juntos: 16)
+  viaje: [30, 70],        // a cuántos metros queda el lugar al que te llevan
+  llega: 4,               // a esta distancia del lugar, ya llegaste
+  maximo: 14,             // segundos que te llevan, como mucho
+  sigue: 25, pierde: 4,   // si te pierden (a más de estos metros, o en tu caja) por estos segundos, se rinden
+  gordo: 1.15,            // el grande es SÓLIDO: no puedes estar más cerca de esto de su centro
+  descanso: 16,           // después de llevarte, te deja en paz estos segundos
+};
+export const nuevoNaranja = (x = 377, z = -41) => ({ x, z, y: 0, rot: 0, vel: 0, objetivo: null, via: null, trabado: 0, modo: 'correr', puedeDividirse: true, minis: [], guia: { via: null }, meta: null, sinVerte: 0, descanso: 0, t: 0, empuje: null, antes: null, atasco: 0, esquiva: 0, lado: 1 });
+const seVen = (a, b, lejos = NARANJA.vista) => Math.hypot(a.x - b.x, a.z - b.z) < lejos && (edificioEn(a.x, a.z) === edificioEn(b.x, b.z)) && !cruzaEdificio(a.x, a.z, b.x, b.z, edificioEn(a.x, a.z));
+export function naranjaTeVe(n, j) {
+  if (j.oculto || !seVen(n, j)) return false;
+  const giro = Math.atan2(j.x - n.x, j.z - n.z) - n.rot;
+  return Math.abs(Math.atan2(Math.sin(giro), Math.cos(giro))) < NARANJA.campo * Math.PI / 180;
+}
+// 🧱 El grande es sólido: si quieres pararte en (x, z) y ahí está él, te dice cuánto correrte para quedar a su lado
+export function chocaNaranja(n, x, z) {
+  if (n.modo !== 'correr') return null;
+  const dx = x - n.x, dz = z - n.z, d = Math.hypot(dx, dz), falta = NARANJA.gordo - d;
+  if (falta <= 0) return null;
+  return d < 0.001 ? { x: falta, z: 0 } : { x: dx / d * falta, z: dz / d * falta };
+}
+// 🎲 ¿A dónde te llevan? Un lugar al azar de las calles, ni muy cerca ni muy lejos
+function lugarAlAzar(j, azar) {
+  let p = puntoEnCalle(azar);
+  for (let k = 0; k < 60; k++) { const d = Math.hypot(p.x - j.x, p.z - j.z); if (d > NARANJA.viaje[0] && d < NARANJA.viaje[1]) break; p = puntoEnCalle(azar); }
+  return p;
+}
+// Cada cuadro. Devuelve 'split' (te vio), 'llegaron' (te dejaron en el lugar), 'pierde' (te escapaste), 'join' o null.
+// Deja en n.empuje hacia dónde te están empujando ({ x, z } en m/s) o null
+export function tickNaranja(n, dt, j, azar = Math.random) {
+  n.empuje = null; n.t += dt;
+  if (n.expulsion) { tickExpulsion(n, dt); return null; }
+  if (n.modo === 'correr') {
+    n.descanso = Math.max(0, n.descanso - dt);
+    if (n.puedeDividirse && n.descanso <= 0 && naranjaTeVe(n, j)) {   // 📢 ¡split!
+      n.puedeDividirse = false;   // 🚩 la bandera de Mathias: así nadie se divide otra vez
+      n.minis = Array.from({ length: NARANJA.minis }, (_, i) => ({ i, x: n.x + (i % 2 ? 0.7 : -0.7), z: n.z + (i < 2 ? 0.7 : -0.7), y: 0, rot: n.rot, vel: 0, objetivo: null, via: null, trabado: 0 }));
+      for (const m of n.minis) if (edificioEn(m.x, m.z) !== edificioEn(n.x, n.z)) { m.x = n.x; m.z = n.z; }   // (que ninguno nazca adentro de una pared)
+      n.meta = lugarAlAzar(j, azar); n.modo = 'dividido'; n.t = n.sinVerte = n.atasco = n.esquiva = 0; n.guia.via = null; n.antes = null;
+      return 'split';
+    }
+    if (!n.objetivo || Math.hypot(n.objetivo.x - n.x, n.objetivo.z - n.z) < 1.5) { n.objetivo = puntoEnCalle(azar); n.via = null; }
+    const p = rumbo(n, n.objetivo, azar); mover(n, dt, p.x, p.z, NARANJA.corre, false);
+    if (!n.objetivo) n.via = null;
+    return null;
+  }
+  if (n.modo === 'dividido') {
+    const juntar = ev => { n.modo = 'juntar'; n.t = 0; const m = n.minis[0]; n.x = m.x; n.z = m.z; return ev; };   // (se juntan donde está el primero)
+    n.sinVerte = !j.oculto && n.minis.some(m => seVen(m, j, NARANJA.sigue)) ? 0 : n.sinVerte + dt;
+    if (n.sinVerte >= NARANJA.pierde) return juntar('pierde');
+    if (n.t > NARANJA.maximo || Math.hypot(n.meta.x - j.x, n.meta.z - j.z) < NARANJA.llega) return juntar('llegaron');
+    if (j.oculto) return null;   // (te metiste en tu caja: te buscan un ratito y se rinden)
+    // ¿Hacia dónde te empujan? Derecho al lugar, o dando la vuelta a los edificios. Si estás adentro de uno, primero a la puerta
+    const casa = edificioEn(j.x, j.z), puerta = casa && puertaDe(casa);
+    n.guia.x = j.x; n.guia.z = j.z;
+    const va = casa ? { x: puerta.x, z: puerta.z + 1.5 } : rumbo(n.guia, n.meta, azar), l = Math.hypot(va.x - j.x, va.z - j.z) || 1;
+    const dx = (va.x - j.x) / l, dz = (va.z - j.z) / l;
+    // ¿Avanzas hacia donde te empujan?
+    const avance = n.antes ? ((j.x - n.antes.x) * dx + (j.z - n.antes.z) * dz) / dt : 99;
+    n.antes = { x: j.x, z: j.z };
+    const pegados = [];
+    for (const m of n.minis) {
+      const lado = (m.i - (NARANJA.minis - 1) / 2) * 0.6;   // en fila, detrás de ti
+      let ax = j.x - dx * 0.9 - dz * lado, az = j.z - dz * 0.9 + dx * lado;
+      if (edificioEn(ax, az) !== casa) { ax = j.x; az = j.z; }
+      const p = casa ? { x: ax, z: az } : rumbo(m, { x: ax, z: az }, azar);
+      if (Math.hypot(p.x - m.x, p.z - m.z) > 0.05) mover(m, dt, p.x, p.z, NARANJA.corre, false);
+      m.rot = Math.atan2(j.x - m.x, j.z - m.z);
+      const atras = (m.x - j.x) * dx + (m.z - j.z) * dz < 0.3;   // solo empuja el que está de tu lado contrario al lugar
+      if (atras && Math.hypot(m.x - j.x, m.z - j.z) < NARANJA.toca) pegados.push(m);
+    }
+    const empujan = pegados.length;
+    // 💡 ¿Te empujan pero no avanzas (un farol, un barril)? Medio segundito de lado, para rodearlo
+    n.atasco = empujan && avance < 1 ? n.atasco + dt : 0;
+    if (n.atasco > 0.3 && n.esquiva <= 0) { n.esquiva = 0.5; n.atasco = 0; n.lado = azar() < 0.5 ? -1 : 1; }
+    n.esquiva = Math.max(0, n.esquiva - dt);
+    if (empujan) {
+      const f = NARANJA.empuja * empujan, [ex, ez] = n.esquiva > 0 ? [-dz * n.lado, dx * n.lado] : [dx, dz];
+      n.empuje = { x: ex * f, z: ez * f };
+      if (avance > 1) for (const m of pegados) {   // van pegados a ti mientras te empujan
+        const v = Math.min(avance, f) * dt, x = m.x + ex * v, z = m.z + ez * v;
+        if (edificioEn(x, z) === edificioEn(m.x, m.z)) { m.x = x; m.z = z; }
+      }
+    }
+    return null;
+  }
+  // 'juntar': los 4 corren al mismo punto. Cuando llegan todos (o ya pasaron 6 segundos): 📢 ¡join!
+  let lejos = 0;
+  for (const m of n.minis) {
+    if (Math.hypot(m.x - n.x, m.z - n.z) < 0.6) continue;
+    lejos++; const p = edificioEn(m.x, m.z) || edificioEn(n.x, n.z) ? n : rumbo(m, { x: n.x, z: n.z }, azar); mover(m, dt, p.x, p.z, NARANJA.corre, false);
+  }
+  if (lejos && n.t < 6) return null;
+  n.minis = []; n.modo = 'correr'; n.t = 0; n.objetivo = null; n.via = null; n.descanso = NARANJA.descanso;
+  n.puedeDividirse = true;   // 🚩 la bandera vuelve a subir
+  return 'join';
+}
