@@ -8,10 +8,10 @@ describe('🛸 Cyan te lleva volando (idea de Mathias)', () => {
     for (let i = 0; i < 10 * 60; i++) { tickCyan(c, dt, { x: c.x, z: c.z, dragones }); if (c.modo !== 'llevar') break; if (c.vel > 0 && c.y < 9) bajo++; cerca = Math.min(cerca, Math.hypot(c.x - r.x, c.z - r.z)); }
     expect(c.y).toBeGreaterThan(9); expect(cerca).toBeLessThan(1); expect(bajo).toBe(0);
   });
-  it('tienes tiempo de reaccionar: está encima de ella unos 0.2 segundos (modo difícil, de Mathias)', () => {
+  it('tienes tiempo de reaccionar: está encima de ella unos 0.35 segundos (Cyan frena; con 0.2 era muy difícil, dijo Mathias)', () => {
     const c = agarrado(), dragones = [nuevaRosa(320, 5)]; let n = 0;
-    for (let i = 0; i < 7 * 60; i++) { tickCyan(c, dt, { x: c.x, z: c.z, dragones }); if (caesSobre(c.x, c.z, dragones)) n++; }
-    expect(n * dt).toBeGreaterThan(0.15); expect(n * dt).toBeLessThan(0.4);
+    for (let i = 0; i < 7 * 60; i++) { tickCyan(c, dt, { x: c.x, z: c.z, dragones }); if (c.vuelo && c.vuelo.pasada === 0 && caesSobre(c.x, c.z, dragones)) n++; }   // (solo la primera pasada: las otras son al azar)
+    expect(n * dt).toBeGreaterThan(0.25); expect(n * dt).toBeLessThan(0.45);
   });
   it('si nunca aprietas, se cansa y te suelta; y nunca se sale del mapa', () => {
     for (const dragones of [[], [nuevaRosa(280, 15), nuevoVerde(420, 15)]]) {

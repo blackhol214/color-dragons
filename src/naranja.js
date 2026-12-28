@@ -1,6 +1,7 @@
 // 🟠 NARANJA (dragón beta, cuaderno de Mathias): un bloque alto con 2 ojos de punto, boca en zigzag, corona amarilla de picos
 // y la parte de abajo en PUNTA, sin adornos (así lo quiso Mathias). No tiene patas: avanza a saltitos sobre su punta, como un palo saltarín.
 // Los 4 chiquitos son este mismo cuerpo, más pequeño (tam)
+import { crearAlitas } from './criaturas.js?v=19';   // 🦇 las mismas alitas de Yellow (idea de Mathias)
 const PUNTA = 0.8, ALTO = 2.6;   // dónde termina la punta y dónde empieza la corona (en metros)
 
 // Un "tubo" de 4 lados que sigue el perfil [radio, altura]: así salen el bloque y la corona
@@ -26,7 +27,8 @@ export function crearNaranja(tam = 1, mini = false) {
   // 〰️ boca en zigzag
   const pts = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(-0.42 + i * 0.12, 1.42 + (i % 2 ? 0.09 : -0.09), 0.63));
   for (let i = 0; i < 7; i++) { const a = pts[i], b = pts[i + 1], m = pon(new THREE.CylinderGeometry(0.035, 0.035, a.distanceTo(b) + 0.04, 8), negro, (a.x + b.x) / 2, (a.y + b.y) / 2, 0.63); m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2; }
-  return { obj, cuerpo, ojos, cara: ojos[0], tam };
+  const alas = crearAlitas(cuerpo, lam(0xd9650f, { side: THREE.DoubleSide }), 0.6, 1.75, -0.2, mini ? 1.9 : 1.6);
+  return { obj, cuerpo, ojos, alas, cara: ojos[0], tam };
 }
 // Cada cuadro. paso: 0 = quieto (solo se balancea) · 1 = saltando. ritmo: saltos por segundo
 export function animarNaranja(k, t, { paso = 1, ritmo = 2, fase = 0 } = {}) {
@@ -34,4 +36,5 @@ export function animarNaranja(k, t, { paso = 1, ritmo = 2, fase = 0 } = {}) {
   k.cuerpo.position.y = aire * 0.55;
   k.cuerpo.scale.set(1 + piso * 0.14, 1 - piso * 0.2, 1 + piso * 0.14);   // se aplasta al caer
   k.cuerpo.rotation.x = aire * 0.16; k.cuerpo.rotation.z = Math.sin(t * 2.2 + fase * 6) * 0.07 * (1 - paso * 0.5);
+  for (const a of k.alas) a.bis.rotation.y = a.lado * (0.3 + Math.sin(t * 16 + fase * 6) * 0.55);   // aletea sin volar
 }

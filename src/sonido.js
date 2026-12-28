@@ -72,6 +72,8 @@ export const PASOS = {
   // 🟠 Naranja (Debug Night): saltitos sobre su punta, con un "boing" de resorte. El grande: ¡tomp! Los minis: tic-tic-tic
   naranja: { grave: 120, cae: 62, dur: 0.18, fuerza: 0.85, ruido: 0.5, filtro: 1400, cuerpo: 240, extra: 'resorte' },
   naranjita: { grave: 300, cae: 210, dur: 0.06, fuerza: 0.4, ruido: 0.4, filtro: 3000, cuerpo: 640, extra: 'resorte' },
+  // 🟣 Morado, BIG BOOT: LA PISADA MÁS FUERTE de todas, y se oye desde muy lejos (es el aviso de que viene, idea de Mathias)
+  morado: { grave: 46, cae: 22, dur: 0.75, fuerza: 1.5, ruido: 1.2, filtro: 700, cuerpo: 140, extra: 'retumbo', alcance: 75 },
   // 👟 TÚ: como en Rectángulo Verde (un "chss" cortito), pero en piso duro: un "toc" seco del taco contra las baldosas
   jugador: { grave: 190, cae: 120, dur: 0.06, fuerza: 0.32, ruido: 0.7, filtro: 4200, cuerpo: 460, extra: 'taco' },
 };
@@ -87,8 +89,9 @@ export const ALCANCE_PASOS = 32;   // más lejos que esto (en metros), no se oye
 // Qué tan fuerte se oye un paso a esa distancia (0 = nada, 1 = pegado a ti). Baja suave, y en otro piso se oye mucho menos
 export function volumenPaso(id, dist, otroPiso = false) {
   const p = PASOS[id];
-  if (!p || !(dist >= 0) || dist >= ALCANCE_PASOS) return 0;
-  const cerca = 1 - dist / ALCANCE_PASOS;
+  const alcance = (p && p.alcance) || ALCANCE_PASOS;
+  if (!p || !(dist >= 0) || dist >= alcance) return 0;
+  const cerca = 1 - dist / alcance;
   return p.fuerza * cerca ** 1.5 * (otroPiso ? 0.35 : 1);
 }
 // ¿Dio un paso? Las piernas avanzan con "fase": cada media vuelta (π) es un paso nuevo

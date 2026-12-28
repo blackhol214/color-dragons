@@ -95,7 +95,7 @@ import { PASOS, ALCANCE_PASOS, volumenPaso, pasoNumero, ladoDe } from '../src/so
 describe('🐾 los pasos de los dragones', () => {
   it('los 4 dragones tienen su sonido de pasos, y los 4 son distintos', () => {
     const dragones = ['grey', 'red', 'white', 'yellow'];   // (el otro sonido de pasos es el tuyo: 'jugador')
-    expect(Object.keys(PASOS).filter(k => k !== 'jugador' && !k.startsWith('naranj')).sort()).toEqual(dragones);
+    expect(Object.keys(PASOS).filter(k => !['jugador', 'morado'].includes(k) && !k.startsWith('naranj')).sort()).toEqual(dragones);
     expect(new Set(dragones.map(id => JSON.stringify(PASOS[id]))).size).toBe(4);
   });
   it('🔴 Red pisa más fuerte y más grave que todos', () => {
@@ -187,6 +187,7 @@ import { intervaloPasos as intervalo2, PASOS as PASOS2 } from '../src/sonido.js'
 describe('👟 tus pasos', () => {
   it('corriendo (12 m/s) suena un paso cada 0,32 s', () => expect(intervalo2(12)).toBeCloseTo(0.32));
   it('con la caja (6 m/s) los pasos van más espaciados', () => expect(intervalo2(6)).toBeGreaterThan(intervalo2(12)));
+  it('🟣 la pisada de Morado es la más fuerte de todas, y se oye desde más lejos', () => { for (const id of Object.keys(PASOS2)) if (id !== 'morado') expect(PASOS2.morado.fuerza, id).toBeGreaterThan(PASOS2[id].fuerza); expect(volumenPaso('morado', 50)).toBeGreaterThan(0); expect(volumenPaso('red', 50)).toBe(0); });
   it('tus pasos existen y son más suaves que los de Red', () => expect(PASOS2.jugador.fuerza).toBeLessThan(PASOS2.red.fuerza));
 });
 

@@ -155,9 +155,11 @@ export const VUELO = {
   pasadaMax: 6,           // segundos por pasada, como mucho (si un dragón se escapa, va por otro)
   sigue: 9,               // después de pasar por encima, sigue derecho estos metros
   radio: 0.95,            // caes "sobre" un dragón si estás a menos de esto de su centro (lo eligió Mathias: "vamos a hacerlo difícil")
+  despacio: 5.5, frenaA: 3,   // …pero a menos de 3 m del dragón, Cyan frena a esta velocidad (m/s): así alcanzas a apretar
   cabeza: 2.4,            // a esta altura está la cabeza de los dragones
   mareo: 7, rebote: 13,   // segundos que queda mareado · qué tan alto rebotas (m/s)
   aturde: 3.5,            // segundos aturdido si fallas
+  fallos: 3,              // si te caes al piso esta cantidad de veces en la noche, pierdes (regla de Mathias)
 };
 // ¿Se puede caer sobre él? (los que están adentro de un edificio, divididos o volando lejos, no)
 const esColchon = d => d && !d.expulsion && !(d.minis && d.minis.length) && !edificioEn(d.x, d.z);
@@ -179,9 +181,10 @@ function tickVuelo(c, dt, dragones, azar) {
   const dx = v.meta.x - c.x, dz = v.meta.z - c.z, d = Math.hypot(dx, dz), antes = v.dir;
   if (!antes && d > 0.8) c.rot = Math.atan2(dx, dz);
   if (!antes && d <= 0.8) { v.dir = { x: Math.sin(c.rot), z: Math.cos(c.rot) }; v.falta = VUELO.sigue; }   // ya está encima: sigue derecho
-  c.x += Math.sin(c.rot) * VUELO.vel * dt; c.z += Math.cos(c.rot) * VUELO.vel * dt; c.vel = VUELO.vel;
+  const vel = d < VUELO.frenaA ? VUELO.despacio : VUELO.vel;
+  c.x += Math.sin(c.rot) * vel * dt; c.z += Math.cos(c.rot) * vel * dt; c.vel = vel;
   c.x = Math.max(BORDE.x0, Math.min(BORDE.x1, c.x)); c.z = Math.max(BORDE.z0, Math.min(BORDE.z1, c.z));   // (sin salirse del mapa)
-  if (v.dir && (v.falta -= VUELO.vel * dt) <= 0 || v.tp > VUELO.pasadaMax) { v.pasada++; v.ultimo = v.meta; v.meta = null; }
+  if (v.dir && (v.falta -= vel * dt) <= 0 || v.tp > VUELO.pasadaMax) { v.pasada++; v.ultimo = v.meta; v.meta = null; }
   return null;
 }
 // Te soltaste (o te soltó): Cyan se glitchea y aparece lejos, como cuando cierras sus popups
@@ -743,4 +746,155 @@ export function tickNaranja(n, dt, j, azar = Math.random) {
   n.minis = []; n.modo = 'correr'; n.t = 0; n.objetivo = null; n.via = null; n.descanso = NARANJA.descanso;
   n.puedeDividirse = true;   // 🚩 la bandera vuelve a subir
   return 'join';
+}
+
+// 🟣 MORADO, alias BIG BOOT (cerebro diseñado por Mathias). Es enorme: camina por el centro de las calles con una bota a cada lado, un paso a la vez.
+//   Tiene BAJA VISIÓN: solo ve lo que SE MUEVE. Si te quedas quieto (o entras a un edificio), no te ve.
+//   Si te ve cerca: levanta una bota, te apunta… ¡y PISOTÓN! Si una bota te cae encima quedas APLASTADO un rato. A la 4ª vez, ahí te quedas
+export const MORADO = {
+  camina: 4.5,            // m/s (como Grey caminando, lo eligió Mathias)
+  gira: 1.8,              // qué tan rápido da la vuelta (radianes por segundo): es pesado
+  pasoGiro: 0.5,          // al dar la vuelta, pasitos más rápidos (segundos)
+  paso: 0.95,             // segundos que tarda cada bota en dar su paso
+  vista: 20, mueve: 0.8,  // hasta dónde te ve, y qué tan rápido tienes que moverte (m/s) para que te note
+  olvida: 5,              // después de perderte, va al último lugar donde te vio y espera estos segundos
+  separa: 3.5,            // qué tan lejos del cuerpo pone cada bota
+  alcance: 7,             // te pisa si estás a menos de esto de su cuerpo
+  apunta: 0.75, cae: 1.2, // el pisotón: hasta aquí te sigue apuntando (si te mueves), y aquí ya tocó el piso (segundos)
+  descanso: 1.6,          // entre pisotón y pisotón
+  alza: 2, alzaPisoton: 5.5,   // qué tan alto levanta la bota
+  suela: { talon: 0.8, punta: 1.81, medio: 0.69 },   // el tamaño de la suela, desde la caña (metros)
+  aplasta: 4,             // a esta aplastada, ahí te quedas
+  plano: 4, lento: 0.35,  // segundos que quedas plano, y qué tan lento caminas así
+};
+// Las calles por donde cabe: las líneas del centro, y sus cruces
+const CRUCES = [299, 325, 351, 377, 403].flatMap(x => [-85, -63, -41, -19, 8].map(z => ({ x, z, vecinos: [], d: null })));
+for (const a of CRUCES) for (const b of CRUCES) if ((a.x === b.x) !== (a.z === b.z) && Math.abs(a.x - b.x) <= 26 && Math.abs(a.z - b.z) <= 27 && !cruzaEdificio(a.x, a.z, b.x, b.z)) a.vecinos.push(b);
+const entre = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+for (const a of CRUCES) {   // de cada cruce a todos los demás, por las calles
+  a.d = new Map([[a, 0]]); const cola = [a];
+  while (cola.length) { cola.sort((p, q) => a.d.get(p) - a.d.get(q)); const p = cola.shift(); for (const q of p.vecinos) { const l = a.d.get(p) + entre(p, q); if (l < (a.d.get(q) ?? Infinity)) { a.d.set(q, l); cola.push(q); } } }
+}
+// El punto del centro de una calle más cercano a (x, z)
+function enCalle(x, z) {
+  let mejor = null, cerca = Infinity;
+  for (const a of CRUCES) for (const b of a.vecinos) {
+    if (b.x < a.x || b.z < a.z) continue;   // (cada calle, una sola vez)
+    const px = Math.max(a.x, Math.min(b.x, x)), pz = Math.max(a.z, Math.min(b.z, z)), l = Math.hypot(px - x, pz - z);
+    if (l < cerca) { cerca = l; mejor = { x: px, z: pz, a, b }; }
+  }
+  return mejor;
+}
+const falta = (n, p) => Math.min(n.d.get(p.a) + entre(p.a, p), n.d.get(p.b) + entre(p.b, p));   // del cruce n al punto p
+const enLaMisma = (p, a, b) => (p.a === a && p.b === b) || (p.a === b && p.b === a);
+export function nuevoMorado(x = 403, z = -63) {
+  const p = enCalle(x, z), m = { x: p.x, z: p.z, y: 0, vel: 0, calle: { a: p.a, b: p.b }, rot: p.b.x > p.a.x ? Math.PI / 2 : 0, eje: null, destino: null, visto: null, sinVer: 0, antes: null, rapidez: 0, modo: 'pasear', toca: 0, t: 0, descanso: 3, aplastadas: 0, blanco: null, golpe: null };
+  m.eje = ejeDe(m.rot);
+  m.botas = [-1, 1].map(lado => { const q = dondeBota(m, lado, 0); return { lado, x: q.x, z: q.z, y: 0, rot: m.rot, fase: 0, de: null }; });
+  return m;
+}
+const ejeDe = rot => ({ x: Math.cos(rot), z: -Math.sin(rot) });   // hacia dónde queda su costado. Cada bota vive SIEMPRE en su lado, como las piernas de Red
+// ¿Qué puntos toca la suela? (la punta va hacia afuera)
+const punta = (x, z, eje, lado, largo) => ({ x: x + eje.x * lado * largo, z: z + eje.z * lado * largo });
+// ¿Dónde pone esta bota, si el cuerpo va a avanzar estos metros? Más cerca del cuerpo si la suela tocaría una pared
+function dondeBota(m, lado, avanza) {
+  const dir = { x: Math.sin(m.rot), z: Math.cos(m.rot) };
+  for (let s = MORADO.separa; ; s -= 0.4) {
+    const x = m.x + dir.x * avanza + m.eje.x * lado * s, z = m.z + dir.z * avanza + m.eje.z * lado * s, p = punta(x, z, m.eje, lado, MORADO.suela.punta);
+    if (s < 1.4 || (!edificioEn(p.x, p.z) && !edificioEn(x, z))) return { x, z };
+  }
+}
+// ¿(x, z) está debajo de la suela? margen: qué tan gordito eres
+export function bajoBota(b, x, z, margen = 0.35) {
+  const c = Math.cos(b.rot), s = -Math.sin(b.rot), dx = x - b.x, dz = z - b.z, largo = (dx * c + dz * s) * b.lado, ancho = -dx * s + dz * c;
+  return largo > -MORADO.suela.talon - margen && largo < MORADO.suela.punta + margen && Math.abs(ancho) < MORADO.suela.medio + margen;
+}
+// 🧱 Las botas en el piso son sólidas: ¿cuánto te tienes que correr para no quedar adentro?
+export function chocaMorado(m, x, z) {
+  for (const b of m.botas) {
+    if (b.y > 0 || !bajoBota(b, x, z, 0.4)) continue;   // (en el aire no: si no, al caer te empujaba a un lado en vez de aplastarte)
+    const c = Math.cos(b.rot), s = -Math.sin(b.rot), dx = x - b.x, dz = z - b.z, largo = (dx * c + dz * s) * b.lado, ancho = -dx * s + dz * c, S = MORADO.suela;
+    const [l, q] = [[largo + S.talon + 0.4, [-1, 0]], [S.punta + 0.4 - largo, [1, 0]], [ancho + S.medio + 0.4, [0, -1]], [S.medio + 0.4 - ancho, [0, 1]]].sort((p, r) => p[0] - r[0])[0];
+    return { x: (q[0] * b.lado * c - q[1] * s) * l, z: (q[0] * b.lado * s + q[1] * c) * l };
+  }
+  return null;
+}
+// Cada cuadro. j: { x, z, oculto (no te puede hacer nada), plano (ya estás aplastado) }. Devuelve 'pisada' (puso una bota), 'alza' (¡te va a
+// pisar!), 'pisoton' (falló), 'aplasta', 'aplasta-fin' (la 4ª) o null. En m.golpe queda dónde cayó la bota
+export function tickMorado(m, dt, j, azar = Math.random) {
+  if (dt <= 0) return null;
+  // 👀 ¿Te mueves? (el promedio de un ratito, para que no te delate un temblor)
+  const v = m.antes ? Math.hypot(j.x - m.antes.x, j.z - m.antes.z) / dt : 0; m.antes = { x: j.x, z: j.z };
+  m.rapidez += ((v > 40 ? 0 : v) - m.rapidez) * Math.min(1, dt * 10);
+  const aSalvo = j.oculto || j.plano || !!edificioEn(j.x, j.z), teVe = !aSalvo && m.rapidez > MORADO.mueve && Math.hypot(j.x - m.x, j.z - m.z) < MORADO.vista;
+  if (teVe) { m.visto = { x: j.x, z: j.z }; m.sinVer = 0; } else if (m.visto && (m.sinVer += dt) > MORADO.olvida) m.visto = null;
+  m.descanso = Math.max(0, m.descanso - dt);
+  const cayo = (b, siFalla) => {   // una bota tocó el piso: ¿estabas abajo?
+    b.y = 0; m.golpe = { x: b.x, z: b.z };
+    if (j.oculto || j.plano || edificioEn(j.x, j.z) || !bajoBota(b, j.x, j.z)) return siFalla;
+    m.aplastadas++; m.visto = null; m.descanso = 4;
+    return m.aplastadas >= MORADO.aplasta ? 'aplasta-fin' : 'aplasta';
+  };
+  let b = m.botas[m.toca];
+  // 👢 ¡PISOTÓN!
+  if (m.modo === 'pisoton') {
+    m.t += dt; m.vel = 0;
+    if (m.t < MORADO.apunta) {
+      if (teVe) m.blanco = { x: j.x, z: j.z };
+      const p = punta(m.blanco.x, m.blanco.z, m.eje, b.lado, (MORADO.suela.talon - MORADO.suela.punta) / 2), cruza = 0.9 - ((p.x - m.x) * m.eje.x + (p.z - m.z) * m.eje.z) * b.lado;
+      if (cruza > 0) { p.x += m.eje.x * b.lado * cruza; p.z += m.eje.z * b.lado * cruza; }   // (nunca cruza las piernas: si te pasas al otro lado, te salvas)
+      const k = 1 - Math.exp(-dt * 9);   // (que el MEDIO de la suela te caiga encima)
+      b.x += (p.x - b.x) * k; b.z += (p.z - b.z) * k; b.y = MORADO.alzaPisoton * Math.sin(Math.min(1, m.t / 0.5) * Math.PI / 2);
+      return null;
+    }
+    const f = (m.t - MORADO.cae + 0.16) / 0.16;   // se queda un instante arriba, y cae de golpe
+    if (f < 1) { b.y = MORADO.alzaPisoton * (1 - Math.max(0, f) ** 2); return null; }
+    m.modo = 'pasear'; m.t = 0; m.toca = 1 - m.toca; m.descanso = MORADO.descanso; m.espera = 0.6;
+    return cayo(b, 'pisoton');
+  }
+  if (m.espera > 0) { m.espera -= dt; m.vel = 0; return null; }   // (la bota se queda clavada un momento)
+  // ¿A dónde va? Al último lugar donde te vio moverte, o a pasear
+  if (m.visto) m.destino = enCalle(m.visto.x, m.visto.z);
+  else if (!m.destino || entre(m, m.destino) < 0.1) { const p = puntoEnCalle(azar); m.destino = enCalle(p.x, p.z); }
+  const p = m.destino; let meta = p;
+  if (!enLaMisma(p, m.calle.a, m.calle.b)) {
+    const { a, b: c } = m.calle, cruce = entre(m, a) + falta(a, p) <= entre(m, c) + falta(c, p) ? a : c;
+    meta = cruce;
+    if (entre(m, cruce) < 0.05) {
+      const n = p.a === cruce ? p.b : p.b === cruce ? p.a : cruce.vecinos.reduce((q, r) => (entre(cruce, r) + falta(r, p) < entre(cruce, q) + falta(q, p) ? r : q));
+      m.calle = { a: cruce, b: n }; meta = enLaMisma(p, cruce, n) ? p : n;
+    }
+  }
+  const l = entre(m, meta), dir = l > 0.05 ? { x: (meta.x - m.x) / l, z: (meta.z - m.z) / l } : null;
+  // Gira el cuerpo ENTERO hacia donde va (como Red), y avanza cuando ya está mirando para allá
+  if (dir) {
+    const q = Math.atan2(dir.x, dir.z) - m.rot, falta2 = Math.atan2(Math.sin(q), Math.cos(q));
+    const d = Math.max(-MORADO.gira * dt, Math.min(MORADO.gira * dt, falta2));
+    // …pero espera a las botas: no gira ni avanza tanto como para que se le enreden
+    const torcido = m.botas.some(p => { const g = m.rot + d - p.rot; return p.y === 0 && Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) > 0.62 && Math.sign(Math.atan2(Math.sin(g), Math.cos(g))) === Math.sign(d); });
+    if (!torcido) { m.rot += d; m.eje = ejeDe(m.rot); }
+    const estirado = m.botas.some(p => p.y === 0 && (m.x - p.x) * dir.x + (m.z - p.z) * dir.z > 3.2);
+    const v = estirado ? 0 : Math.min(l / dt, MORADO.camina * Math.max(0, Math.cos(falta2)) ** 2);
+    m.x += dir.x * v * dt; m.z += dir.z * v * dt; m.vel = v;
+  } else m.vel = 0;
+  // Empieza un paso (o un pisotón)
+  if (b.fase === 0) {
+    if (teVe && m.descanso <= 0 && Math.hypot(j.x - m.x, j.z - m.z) < MORADO.alcance) {
+      m.toca = (j.x - m.x) * m.eje.x + (j.z - m.z) * m.eje.z < 0 ? 0 : 1;   // con la bota de ese lado
+      m.modo = 'pisoton'; m.t = 0; m.vel = 0; m.blanco = { x: j.x, z: j.z }; return 'alza';
+    }
+    // Da el paso la bota que quedó más lejos de su lugar (en línea recta se turnan solas). Si las dos están bien puestas, descansa
+    const lejos = q => entre(q, dondeBota(m, q.lado, 0)), otra = m.botas[1 - m.toca];
+    if (lejos(otra) > lejos(b) + 0.3) { m.toca = 1 - m.toca; b = otra; }
+    if (!dir && lejos(b) < 0.4) return null;
+    b.de = { x: b.x, z: b.z, rot: b.rot }; m.t = 0; m.dura = dir && m.vel < MORADO.camina * 0.5 ? MORADO.pasoGiro : MORADO.paso;
+  }
+  // Una bota pesada: se despega y sube despacio, viaja por el aire, se queda un instante arriba… y cae de golpe
+  m.t += dt; const f = Math.min(1, m.t / m.dura), s = Math.max(0, Math.min(1, (f - 0.08) / 0.74)), av = s * s * (3 - 2 * s), sube = Math.min(1, f / 0.5), cae = Math.max(0, (f - 0.78) / 0.22);
+  const va = dondeBota(m, b.lado, m.vel * m.dura / 2), giro = Math.atan2(Math.sin(m.rot - b.de.rot), Math.cos(m.rot - b.de.rot));   // (su lugar se mueve con el cuerpo)
+  b.x = b.de.x + (va.x - b.de.x) * av; b.z = b.de.z + (va.z - b.de.z) * av; b.rot = b.de.rot + giro * av; b.fase = f;
+  b.y = MORADO.alza * (1 - (1 - sube) ** 2) * (1 - cae * cae);
+  if (f < 1) return null;
+  b.de = null; b.fase = 0; m.t = 0; m.toca = 1 - m.toca;
+  return cayo(b, 'pisada');
 }
