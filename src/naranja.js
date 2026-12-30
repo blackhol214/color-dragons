@@ -1,7 +1,7 @@
 // 🟠 NARANJA (dragón beta, cuaderno de Mathias): un bloque alto con 2 ojos de punto, boca en zigzag, corona amarilla de picos
 // y la parte de abajo en PUNTA, sin adornos (así lo quiso Mathias). No tiene patas: avanza a saltitos sobre su punta, como un palo saltarín.
 // Los 4 chiquitos son este mismo cuerpo, más pequeño (tam)
-import { crearAlitas } from './criaturas.js?v=19';   // 🦇 las mismas alitas de Yellow (idea de Mathias)
+import { crearAlitas } from './criaturas.js?v=20';   // 🦇 las mismas alitas de Yellow (idea de Mathias)
 const PUNTA = 0.8, ALTO = 2.6;   // dónde termina la punta y dónde empieza la corona (en metros)
 
 // Un "tubo" de 4 lados que sigue el perfil [radio, altura]: así salen el bloque y la corona

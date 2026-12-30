@@ -74,6 +74,8 @@ export const PASOS = {
   naranjita: { grave: 300, cae: 210, dur: 0.06, fuerza: 0.4, ruido: 0.4, filtro: 3000, cuerpo: 640, extra: 'resorte' },
   // 🟣 Morado, BIG BOOT: LA PISADA MÁS FUERTE de todas, y se oye desde muy lejos (es el aviso de que viene, idea de Mathias)
   morado: { grave: 46, cae: 22, dur: 0.75, fuerza: 1.5, ruido: 1.2, filtro: 700, cuerpo: 140, extra: 'retumbo', alcance: 75 },
+  // 🟤 Café: pisotones furiosos antes de excavar, y golpes que retumban bajo la tierra (es lo único que oyes de él)
+  cafe: { grave: 70, cae: 30, dur: 0.4, fuerza: 1.3, ruido: 1.1, filtro: 600, cuerpo: 165, extra: 'retumbo', alcance: 50 },
   // 👟 TÚ: como en Rectángulo Verde (un "chss" cortito), pero en piso duro: un "toc" seco del taco contra las baldosas
   jugador: { grave: 190, cae: 120, dur: 0.06, fuerza: 0.32, ruido: 0.7, filtro: 4200, cuerpo: 460, extra: 'taco' },
 };
@@ -316,6 +318,27 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       for (let i = 0; i < 8; i++) tono(g, t + i * 0.125, { onda: 'square', frecs: [i % 2 ? 660 : 990], dur: 0.12, vol: 0.5, ataque: 0.004 });
       tono(g, t, { onda: 'sawtooth', frecs: [400, 1400], dur: 1, vol: 0.25, ataque: 0.02 });
       setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 1600);
+    },
+    // ⛏️ Café excavando: una rascada en la tierra (dos zarpazos, piedritas y un retumbo). Se llama muchas veces seguidas
+    excavar(vol = 1, lado = 0) {
+      if (vol <= 0.01 || ctx.state !== 'running') return;
+      const t = ahora() + 0.01, g = ctx.createGain(); g.gain.value = vol * 0.9;
+      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pan) { pan.pan.value = lado; g.connect(pan); pan.connect(busEfectos); } else g.connect(busEfectos);
+      for (let i = 0; i < 2; i++) { const f = 500 + Math.random() * 500; soplo(g, t + i * 0.11, { buf: blancoBuf, tipo: 'bandpass', frecs: [f, f * 2.2], q: 1.1, dur: 0.1, vol: 0.55, ataque: 0.02 }); }
+      for (let i = 0; i < 3; i++) soplo(g, t + Math.random() * 0.2, { buf: blancoBuf, tipo: 'highpass', frecs: [2600, 2600], q: 0.7, dur: 0.02, vol: 0.18, ataque: 0.002 });
+      tono(g, t, { frecs: [75, 45], dur: 0.22, vol: 0.5, ataque: 0.02 });
+      setTimeout(() => { try { g.disconnect(); if (pan) pan.disconnect(); } catch (e) {} }, 700);
+    },
+    // 🚨 La alarma de Café: 3 segundos de bocina que sube y baja (UUUU-iiii-UUUU), fuerte para que la oigan Morado y Azul
+    alarmaCafe(vol = 1) {
+      if (vol <= 0.01 || ctx.state !== 'running') return;
+      const t = ahora() + 0.25, g = ctx.createGain(); g.gain.value = vol * 0.6; g.connect(busEfectos);   // (espera un poquito: que no la tape el ¡PUM! de cuando sale)
+      for (let i = 0; i < 6; i++) {
+        const f = i % 2 ? [1150, 480] : [480, 1150];
+        tono(g, t + i * 0.5, { onda: 'sawtooth', frecs: f, dur: 0.52, vol: 0.5, ataque: 0.01 });
+        tono(g, t + i * 0.5, { onda: 'square', frecs: f.map(x => x * 1.5), dur: 0.52, vol: 0.2, ataque: 0.01 });
+      }
+      setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 4000);
     },
     // 💥 Azul se estrella: un golpe grave, ruido de lata y unas campanitas (está mareado)
     choque(vol = 1) {

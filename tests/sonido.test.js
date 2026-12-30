@@ -95,7 +95,7 @@ import { PASOS, ALCANCE_PASOS, volumenPaso, pasoNumero, ladoDe } from '../src/so
 describe('🐾 los pasos de los dragones', () => {
   it('los 4 dragones tienen su sonido de pasos, y los 4 son distintos', () => {
     const dragones = ['grey', 'red', 'white', 'yellow'];   // (el otro sonido de pasos es el tuyo: 'jugador')
-    expect(Object.keys(PASOS).filter(k => !['jugador', 'morado'].includes(k) && !k.startsWith('naranj')).sort()).toEqual(dragones);
+    expect(Object.keys(PASOS).filter(k => !['jugador', 'morado', 'cafe'].includes(k) && !k.startsWith('naranj')).sort()).toEqual(dragones);
     expect(new Set(dragones.map(id => JSON.stringify(PASOS[id]))).size).toBe(4);
   });
   it('🔴 Red pisa más fuerte y más grave que todos', () => {

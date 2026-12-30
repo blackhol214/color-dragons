@@ -1,7 +1,7 @@
 // 🟣 MORADO, alias BIG BOOT (dragón beta, cuaderno de Mathias): ENORME: 10 metros, como el edificio más alto
 // (8) contigo parado encima (2), idea de Mathias. Un cuerpito chiquito allá arriba, con 3 picos y 2 alitas,
 // 2 patas largas y flacas en arco, y 2 botas GIGANTES con las puntas hacia afuera. Intenta pisarte
-import { crearAlitas } from './criaturas.js?v=19';
+import { crearAlitas } from './criaturas.js?v=20';
 export const ALTO_CUERPO = 8.3;   // a qué altura va el cuerpo (metros). Dónde va cada bota lo decide su cerebro (tickMorado, en src/debug.js)
 const CANA = 3.4, BOTA = 1.145, CUERPO = 1.3, LARGO_PATA = 5;      // lo alto de la caña de la bota · qué tan grandes son las botas y el cuerpo
 

@@ -61,7 +61,7 @@ function puas(padre, mat, desde, hasta, y, n, alto, x = 0, inclinar = -0.35) {
 // brazos y piernas curvos y una cola grande con púas. Camina lento; cuando se para, revisa su entorno (dibujo 4):
 // levanta un brazo bien alto y gira la cabeza de un lado a otro ====================
 // Un tubo curvo que pasa por varios puntos (para los brazos, las piernas y la cola, que en el dibujo son curvos)
-function tuboCurvo(puntos, radio, mat, padre, radioFinal = radio) {
+export function tuboCurvo(puntos, radio, mat, padre, radioFinal = radio) {
   const curva = new THREE.CatmullRomCurve3(puntos.map(p => new THREE.Vector3(...p)));
   const geo = new THREE.TubeGeometry(curva, 20, radio, 10, false);
   // Que se afine hacia la punta: achicamos cada anillo del tubo según qué tan lejos está del principio
@@ -286,8 +286,9 @@ export function crearAlitas(padre, material, x, y, z, tam = 1) {
     return { bis, lado };
   });
 }
-function crearYellow() {
-  const amarillo = lam(0xc9ad3a), oscuro = lam(0x9a8226), ala = lam(0xb59a2e, { side: THREE.DoubleSide });
+// (Café, de la Debug Night, es este mismo modelo con otros colores: truco de Mathias)
+export function crearYellow({ color = 0xc9ad3a, sombra = 0x9a8226, colorAla = 0xb59a2e, puas = true, tamAlas = 1 } = {}) {
+  const amarillo = lam(color), oscuro = lam(sombra), ala = lam(colorAla, { side: THREE.DoubleSide });
   const obj = new THREE.Group(), cuerpo = grupo(0, 0, 0, obj);
   const bola = grupo(0, 1.05, 0, cuerpo);
   malla(new THREE.SphereGeometry(0.82, 24, 18), amarillo, 0, 0, 0, bola);
@@ -299,8 +300,8 @@ function crearYellow() {
     ojos.push(o);
   }
   // Púas en la cabeza
-  for (const [x, z, rz] of [[-0.2, 0.1, 0.4], [0, 0.05, 0], [0.2, 0.1, -0.4]]) { const c = malla(new THREE.ConeGeometry(0.1, 0.3, 4), oscuro, x, 0.82, z, bola); c.rotation.z = rz; }
-  const alas = crearAlitas(bola, ala, 0.55, 0.55, -0.15);
+  if (puas) for (const [x, z, rz] of [[-0.2, 0.1, 0.4], [0, 0.05, 0], [0.2, 0.1, -0.4]]) { const c = malla(new THREE.ConeGeometry(0.1, 0.3, 4), oscuro, x, 0.82, z, bola); c.rotation.z = rz; }
+  const alas = crearAlitas(bola, ala, 0.55, 0.55, -0.15, tamAlas);
   // 3 patas: dos adelante y una atrás
   const patas = [];
   for (const [x, z, fase] of [[-0.35, 0.28, 0], [0.35, 0.28, Math.PI * 2 / 3], [0, -0.4, Math.PI * 4 / 3]]) {
@@ -310,7 +311,7 @@ function crearYellow() {
   }
   return { obj, cuerpo, bola, ojos, alas, patas, alto: 2 };
 }
-function animarYellow(c, dt, t, paso, correr) {
+export function animarYellow(c, dt, t, paso, correr) {
   for (const p of c.patas) {
     const s = Math.sin(c.fase + p.fase);
     p.cadera.rotation.x = s * (0.45 + correr * 0.3);

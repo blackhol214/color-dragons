@@ -246,6 +246,7 @@ export function cerrarPopup(c) {
 // invoca a un YELLOW GLITCHEADO (sin colores) que te persigue aunque estés en tu caja y te saca de ella
 export const AZUL = {
   rueda: 3,          // m/s paseando
+  llamado: 11,       // m/s cuando va corriendo a la alarma de Café
   embiste: 19,       // m/s embistiendo (tú corres a 12: hay que esquivarlo, no ganarle)
   vista: 24,         // hasta dónde te ve
   alarma: 1,         // segundos de alarma antes de salir
@@ -277,12 +278,14 @@ export function tickAzul(a, dt, j, azar = Math.random) {
   const teVe = !j.oculto && dist < AZUL.vista && !edificioEn(j.x, j.z) && !cruzaEdificio(a.x, a.z, j.x, j.z);
   if (a.modo === 'pasear') {
     if (teVe) { a.modo = 'alarma'; a.t = 0; a.vel = 0; apuntar(a, j); return 'alarma'; }
+    if (a.llamado && (a.llamado.queda -= dt) <= 0) a.llamado = null;   // 🚨 (ya se le olvidó la alarma)
     if (!a.objetivo || Math.hypot(a.objetivo.x - a.x, a.objetivo.z - a.z) < 0.8) {
+      if (a.llamado) { if (Math.hypot(a.llamado.x - a.x, a.llamado.z - a.z) < 4 || ++a.llamado.saltos > 8) a.llamado = null; else { a.objetivo = acercarse(a, a.llamado, azar); return null; } }
       if (a.objetivo && azar() < AZUL.camuflaje) { a.modo = 'camuflado'; a.t = 0; a.vel = 0; a.objetivo = null; return 'camufla'; }
       a.objetivo = destinoRodando(a, azar);
     }
     const dx = a.objetivo.x - a.x, dz = a.objetivo.z - a.z, d = Math.hypot(dx, dz);
-    if (d > 0.01) { const paso = Math.min(d, AZUL.rueda * dt); a.x += dx / d * paso; a.z += dz / d * paso; a.rot = Math.atan2(dx, dz); a.vel = paso / dt; }
+    if (d > 0.01) { const paso = Math.min(d, (a.llamado ? AZUL.llamado : AZUL.rueda) * dt); a.x += dx / d * paso; a.z += dz / d * paso; a.rot = Math.atan2(dx, dz); a.vel = paso / dt; }
     return null;
   }
   if (a.modo === 'camuflado') {
@@ -897,4 +900,106 @@ export function tickMorado(m, dt, j, azar = Math.random) {
   if (f < 1) return null;
   b.de = null; b.fase = 0; m.t = 0; m.toca = 1 - m.toca;
   return cayo(b, 'pisada');
+}
+
+// 🟤 CAFÉ, alias BETA YELLOW (cerebro diseñado por Mathias): "un Amarillo modo difícil".
+//   'pasear'  → camina por las calles
+//   'cava'    → ¡te vio! Da pisotones fuertes y se mete en la tierra girando
+//   'abajo'   → viaja bajo tierra hacia ti (no lo ves: solo se oyen los golpes)
+//   'grietas' → se abre el piso debajo de ti: tienes 1 segundo para quitarte. Si sale y sigues ahí… ahí quedas
+//   'salta'   → lo esquivaste: salta afuera y suena su ALARMA, que atrae a Morado y a Azul
+//   'embiste' → te embiste en línea recta. Si te da, ahí quedas
+//   'huye'    → falló: se va volando a otro lado
+export const CAFE = {
+  camina: 4.5, vista: 22,
+  cava: 1.5,                 // segundos: los pisotones y meterse a la tierra
+  topo: 14, golpes: 0.42,    // m/s bajo tierra (tú corres a 12) · cada cuánto se oye un golpe
+  abajoMax: 9,               // si en estos segundos no te alcanza, se rinde
+  grietas: 1, sigue: 0.3,    // avisa 1 segundo antes de salir · los primeros 0.3 la grieta todavía te sigue
+  sale: 1.7,                 // qué tan cerca del hoyo te alcanza al salir (metros)
+  alarma: 1.1,               // segundos de salto y alarma antes de embestir
+  embiste: 18, pasa: 6,      // m/s embistiendo · sigue estos metros más allá de donde estabas
+  alcance: 1.6,
+  vuela: 15, alto: 14, sube: 12,   // cuando se va volando: por encima de los edificios
+  descanso: 12,              // después de atacar, estos segundos no te busca
+  oyen: 14,                  // la alarma: Morado y Azul te buscan estos segundos
+};
+export const nuevoCafe = (x = 299, z = -63) => ({ x, z, y: 0, rot: 0, vel: 0, modo: 'pasear', t: 0, tierra: 0, objetivo: null, dir: null, falta: 0, golpe: 0, hoyo: null, descanso: 4 });
+const fueraDelMapa = (x, z) => x < BORDE.x0 - 2 || x > BORDE.x1 + 2 || z < BORDE.z0 - 2 || z > BORDE.z1 + 2;
+function cafeHuye(c, j, azar) {
+  c.modo = 'huye'; c.t = 0; c.tierra = 0; c.dir = null; c.descanso = CAFE.descanso; c.objetivo = puntoEnCalle(azar);
+  for (let k = 0; k < 30 && Math.hypot(c.objetivo.x - j.x, c.objetivo.z - j.z) < 45; k++) c.objetivo = puntoEnCalle(azar);
+  return 'huye';
+}
+// Cada cuadro. j: { x, z, oculto }. Devuelve 'cava', 'golpe' (un pisotón o un golpe bajo tierra), 'grietas', 'sale-mata', 'alarma' (salió y lo
+// esquivaste), 'embiste', 'mata' (te dio el embiste), 'choca' (contra una pared), 'huye', 'pierde' (te escondiste) o null
+export function tickCafe(c, dt, j, azar = Math.random) {
+  if (dt <= 0) return null;
+  c.t += dt;
+  if (c.expulsion) { c.tierra = 0; tickExpulsion(c, dt); return null; }
+  if (mareado(c, dt)) return null;   // (le caíste encima desde Cyan)
+  c.descanso = Math.max(0, c.descanso - dt);
+  const dx = j.x - c.x, dz = j.z - c.z, dist = Math.hypot(dx, dz), aSalvo = j.oculto || !!edificioEn(j.x, j.z);
+  const suena = cada => { c.golpe -= dt; if (c.golpe > 0) return null; c.golpe = cada; return 'golpe'; };
+  if (c.modo === 'pasear') {
+    c.y = 0; c.tierra = 0;
+    if (!aSalvo && c.descanso <= 0 && dist < CAFE.vista && !cruzaEdificio(c.x, c.z, j.x, j.z)) { c.modo = 'cava'; c.t = 0; c.vel = 0; c.golpe = 0.3; c.rot = Math.atan2(dx, dz); return 'cava'; }
+    if (!c.objetivo || Math.hypot(c.objetivo.x - c.x, c.objetivo.z - c.z) < 0.6) c.objetivo = puntoAlcanzable(c, azar);
+    const ox = c.objetivo.x - c.x, oz = c.objetivo.z - c.z, d = Math.hypot(ox, oz), paso = Math.min(d, CAFE.camina * dt);
+    if (d > 0.01) { c.x += ox / d * paso; c.z += oz / d * paso; c.rot = Math.atan2(ox, oz); }
+    c.vel = paso / dt; return null;
+  }
+  if (c.modo === 'cava') {
+    c.vel = 0; const k = c.t / CAFE.cava; c.tierra = Math.max(0, (k - 0.55) / 0.45);   // primero los pisotones, y después se hunde
+    if (k >= 1) { c.modo = 'abajo'; c.t = 0; c.tierra = 1; c.golpe = 0; return null; }
+    return k < 0.55 ? suena(0.27) : null;
+  }
+  if (c.modo === 'abajo') {
+    if (aSalvo || c.t > CAFE.abajoMax) { cafeHuye(c, j, azar); return 'pierde'; }   // te escondiste: sale y se va
+    const paso = Math.min(dist, CAFE.topo * dt); if (dist > 0.01) { c.x += dx / dist * paso; c.z += dz / dist * paso; }
+    if (dist < 0.8) { c.modo = 'grietas'; c.t = 0; c.hoyo = { x: c.x, z: c.z }; return 'grietas'; }
+    return suena(CAFE.golpes);
+  }
+  if (c.modo === 'grietas') {
+    if (c.t < CAFE.sigue && !aSalvo) { c.x = j.x; c.z = j.z; c.hoyo = { x: c.x, z: c.z }; }
+    if (c.t < CAFE.grietas) return null;
+    c.modo = 'salta'; c.t = 0; c.tierra = 0; c.rot = Math.atan2(dx, dz);
+    return !j.oculto && Math.hypot(j.x - c.x, j.z - c.z) < CAFE.sale ? 'sale-mata' : 'alarma';
+  }
+  if (c.modo === 'salta') {
+    c.y = Math.max(0, Math.sin(Math.min(1, c.t / 0.7) * Math.PI) * 3.2);   // ¡sale saltando!
+    if (!aSalvo) c.rot = Math.atan2(dx, dz);
+    if (c.t < CAFE.alarma) return null;
+    if (aSalvo) return cafeHuye(c, j, azar);
+    c.y = 0; c.modo = 'embiste'; c.t = 0; c.dir = { x: Math.sin(c.rot), z: Math.cos(c.rot) }; c.falta = dist + CAFE.pasa; return 'embiste';
+  }
+  if (c.modo === 'embiste') {
+    const paso = Math.min(c.falta, CAFE.embiste * dt), nx = c.x + c.dir.x * paso, nz = c.z + c.dir.z * paso;
+    if (edificioEn(nx, nz) || fueraDelMapa(nx, nz)) { cafeHuye(c, j, azar); return 'choca'; }
+    c.x = nx; c.z = nz; c.falta -= paso; c.vel = CAFE.embiste;
+    if (!j.oculto && Math.hypot(j.x - c.x, j.z - c.z) < CAFE.alcance) return 'mata';
+    return c.falta <= 0 ? cafeHuye(c, j, azar) : null;
+  }
+  // 'huye': sube, vuela por encima de los edificios, y baja
+  const ox = c.objetivo.x - c.x, oz = c.objetivo.z - c.z, d = Math.hypot(ox, oz), meta = d > 0.3 ? CAFE.alto : 0;
+  c.y += Math.sign(meta - c.y) * Math.min(Math.abs(meta - c.y), CAFE.sube * dt);
+  const arriba = c.y > 9, paso = Math.min(d, (arriba ? CAFE.vuela : 0) * dt);   // (no avanza hasta pasar los techos)
+  if (d > 0.01) { c.x += ox / d * paso; c.z += oz / d * paso; c.rot = Math.atan2(ox, oz); }
+  c.vel = paso / dt;
+  if (d <= 0.3 && c.y <= 0) { c.modo = 'pasear'; c.t = 0; c.objetivo = null; }
+  return null;
+}
+// 🚨 La alarma de Café: Morado y Azul vienen a ver qué pasa en (x, z)
+export function alarmaCafe(p, morado, azul, azar = Math.random) {
+  if (morado) { morado.visto = { x: p.x, z: p.z }; morado.sinVer = -CAFE.oyen; }
+  if (azul && !azul.expulsion && (azul.modo === 'pasear' || azul.modo === 'camuflado')) {
+    azul.modo = 'pasear'; azul.t = 0; azul.llamado = { x: p.x, z: p.z, queda: CAFE.oyen, saltos: 0 }; azul.objetivo = acercarse(azul, azul.llamado, azar);
+  }
+}
+// De los lugares a los que puede rodar derecho, el que queda más cerca de la alarma
+function acercarse(a, p, azar) {
+  if (!cruzaEdificio(a.x, a.z, p.x, p.z) && !edificioEn(p.x, p.z)) return { x: p.x, z: p.z };
+  let mejor = { x: a.x, z: a.z }, cerca = Infinity;
+  for (let k = 0; k < 60; k++) { const q = puntoAlcanzable(a, azar), d = Math.hypot(q.x - p.x, q.z - p.z) + (cruzaEdificio(q.x, q.z, p.x, p.z) ? 25 : 0); if (d < cerca) { cerca = d; mejor = q; } }
+  return mejor;
 }
