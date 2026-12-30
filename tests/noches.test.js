@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NOCHES, OBJETOS, nocheDe, lugaresObjetos, nuevaNoche, entregados, llevaDe, objetoCerca, encontrados, recogeSolo, recoger, entregar, soltar, nocheCompleta, tickNoche, siguienteNoche, INTRO_SEGUNDOS, MAQUINA, MESA_CENTRAL, cercaDeMesa } from '../src/noches.js';
+import { NOCHES, OBJETOS, nocheDe, lugaresObjetos, nuevaNoche, entregados, llevaDe, objetoCerca, recogeSolo, recoger, entregar, soltar, nocheCompleta, tickNoche, siguienteNoche, INTRO_SEGUNDOS, MAQUINA, MESA_CENTRAL, cercaDeMesa } from '../src/noches.js';
 import { DRAGONES } from '../src/dragones.js';
 import { salaEn } from '../src/laboratorio.js';
 
@@ -107,11 +107,10 @@ describe('📱 Recoger solo, en el celular (idea de Mathias)', () => {
 });
 
 describe('📋 El letrero "encontrados: 5/8" (idea de Mathias)', () => {
-  it('cuenta los que llevas y los entregados, pero no los que siguen tirados', () => {
+  it('sube al ENTREGAR, no al recoger (regla de Mathias)', () => {
     const q = nuevaNoche(1); q.fase = 'jugando';
-    expect(encontrados(q)).toBe(0);
-    recoger(q, 0, q.objetos[0]); recoger(q, 1, q.objetos[1]); expect(encontrados(q)).toBe(2);
-    q.objetos[0].estado = 'entregado'; expect(encontrados(q)).toBe(2);
-    soltar(q, 'yo'); expect(encontrados(q)).toBe(1);
+    recoger(q, 0, q.objetos[0]); recoger(q, 1, q.objetos[1]); expect(entregados(q)).toBe(0);
+    q.objetos[0].estado = 'entregado'; expect(entregados(q)).toBe(1);
+    soltar(q, 'yo'); expect(entregados(q)).toBe(1);
   });
 });

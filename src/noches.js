@@ -61,6 +61,7 @@ export function nuevaNoche(n, azar = Math.random) {
   const def = nocheDe(n);
   return { n, fase: 'intro', tiempo: 0, objetos: lugaresObjetos(def.cantidad, azar).map(p => ({ ...p, estado: 'suelto', quien: null })) };
 }
+// 📋 También es el número del letrero "encontrados: 5/8": sube al ENTREGAR, no al recoger (regla de Mathias)
 export const entregados = noche => noche.objetos.filter(o => o.estado === 'entregado').length;
 export const llevaDe = (noche, quien) => noche.objetos.filter(o => o.estado === 'llevado' && o.quien === quien).length;
 
@@ -97,8 +98,6 @@ export function soltar(noche, quien) {
   for (const o of noche.objetos) if (o.estado === 'llevado' && o.quien === quien) { o.estado = 'suelto'; o.quien = null; k++; }
   return k;
 }
-// 📋 Para el letrero "encontrados: 5/8": cuenta los que alguien lleva Y los ya entregados (todo lo que no sigue tirado por ahí)
-export const encontrados = noche => noche.objetos.filter(o => o.estado !== 'suelto').length;
 // ¿Ya ganaste? Todos los objetos entregados en el Center Lab
 export const nocheCompleta = noche => entregados(noche) === nocheDe(noche.n).cantidad;
 // Avanza el reloj de la noche: termina la intro, y si ya ganaste, pasa a 'ganada'. Devuelve true si cambió de fase
