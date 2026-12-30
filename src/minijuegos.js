@@ -141,3 +141,87 @@ export function tickPapeles(m, dt) {
   if (enCesto(m) === P.cantidad) { m.gano = true; return 'gano'; }
   return ev;
 }
+
+// 🐛 Minijuego 3: ROSA SE COME LOS BUGS (¡es la DEBUG Night!). Eres Rosa, abajo en el medio. Apuntas con el mouse y con un
+// clic lanzas la lengua: sale derechita, se pega al primer bicho que toca y vuelve con él. Cómete los bugs (verdes).
+// ¡Ojo con los VIRUS (rojos, con picos)!: si te comes uno, escupes 2 bugs y quedas mareada un ratito
+// Son 3 niveles seguidos (idea de Mathias): ganas cuando pasas los 3. En PIXEL PERFECT hay más virus que bugs
+export const NIVELES_ROSA = [   // meta: cuántos bugs hay que comerse · bugs y virus: cuántos vuelan a la vez · lento, rapido: px/s
+  { id: 'facil', meta: 8, bugs: 7, virus: 2, lento: 24, rapido: 48 },
+  { id: 'dificil', meta: 10, bugs: 6, virus: 4, lento: 36, rapido: 72 },
+  { id: 'pixel', meta: 10, bugs: 4, virus: 9, lento: 42, rapido: 84 },
+];
+export const LENGUA = {
+  boca: { x: 160, y: 145 },
+  sale: 430, vuelve: 560, largo: 172,     // px/s de ida, px/s de vuelta, y hasta dónde llega
+  radio: 11,                              // qué tan cerca del bicho tiene que pasar la punta
+  arriba: 26, abajo: 98,                  // por dónde vuelan los bichos
+  acelera: 0.05,                          // con cada bug que te comes, los demás van 5% más rápido
+  escupe: 2, mareo: 0.9, gira: 2.2,       // gira: rad/s, si apuntas con el teclado
+  letrero: 1.6,                           // segundos que sale el letrero de cada nivel (todavía no puedes lanzar)
+};
+// Un bicho nuevo entra por una orilla. adentro: true = ya está volando en la pantalla (cuando empieza el nivel)
+function nuevoBicho(m, virus, azar, adentro = false) {
+  const L = LENGUA, N = NIVELES_ROSA[m.nivel], haciaDer = azar() < 0.5, v = N.lento + azar() * (N.rapido - N.lento);
+  const base = L.arriba + 10 + azar() * (L.abajo - L.arriba - 20);
+  return { virus, x: adentro ? 20 + azar() * (ANCHO - 40) : haciaDer ? -10 : ANCHO + 10, y: base, base, vx: haciaDer ? v : -v, fase: azar() * 6, pegado: false };
+}
+function empezarNivel(m, nivel, azar) {
+  const N = NIVELES_ROSA[nivel]; m.nivel = nivel; m.comidos = 0; m.mareo = 0; m.lengua = null; m.letrero = LENGUA.letrero;
+  m.bichos = Array.from({ length: N.bugs + N.virus }, (_, i) => nuevoBicho(m, i >= N.bugs, azar, true));
+}
+export function nuevoLengua(azar = Math.random) {
+  const m = { tipo: 'bugs', t: 0, gano: false, ang: -Math.PI / 2 };
+  empezarNivel(m, 0, azar); return m;
+}
+const soloArriba = ang => Math.min(-0.12, Math.max(-Math.PI + 0.12, ang));   // (Rosa no puede lanzar la lengua al piso)
+export function apuntarLengua(m, x, y) {
+  const dx = x - LENGUA.boca.x, dy = Math.min(-1, y - LENGUA.boca.y); m.ang = soloArriba(Math.atan2(dy, dx));
+}
+// ¡Fwip! Devuelve true si la lanzó (no se puede si ya está afuera, o si está mareada)
+export function lanzarLengua(m) {
+  if (m.gano || m.lengua || m.mareo > 0 || m.letrero > 0) return false;
+  m.lengua = { dx: Math.cos(m.ang), dy: Math.sin(m.ang), largo: 0, vuelve: false, bicho: -1 };
+  return true;
+}
+export const puntaLengua = m => ({ x: LENGUA.boca.x + (m.lengua ? m.lengua.dx * m.lengua.largo : 0), y: LENGUA.boca.y + (m.lengua ? m.lengua.dy * m.lengua.largo : 0) });
+// Cada cuadro. Devuelve 'lanza' (con el teclado), 'pega' (se le pegó un bicho), 'comida' (se comió un bug), 'virus' (¡guácala!), 'nivel' (pasaste al siguiente), 'gano' o null
+export function tickLengua(m, dt, teclas = {}, azar = Math.random) {
+  if (m.gano) return null;
+  const L = LENGUA; let ev = null;
+  m.t += dt; m.mareo = Math.max(0, m.mareo - dt); m.letrero = Math.max(0, m.letrero - dt);
+  m.ang = soloArriba(m.ang + ((teclas.der ? 1 : 0) - (teclas.izq ? 1 : 0)) * L.gira * dt);
+  if (teclas.saltar && !m.apretado && lanzarLengua(m)) ev = 'lanza';   // (una lengua por cada vez que aprietas: dejarlo apretado no vale)
+  m.apretado = !!teclas.saltar;
+  const prisa = 1 + m.comidos * L.acelera;
+  m.bichos.forEach((b, i) => {
+    if (b.pegado) return;
+    b.x += b.vx * prisa * dt; b.y = b.base + Math.sin(m.t * 3 + b.fase) * 10;
+    if (b.x < -14 || b.x > ANCHO + 14) m.bichos[i] = nuevoBicho(m, b.virus, azar);   // se fue: entra otro
+  });
+  const g = m.lengua; if (!g) return ev;
+  if (!g.vuelve) {
+    const antes = g.largo; g.largo = Math.min(L.largo, g.largo + L.sale * dt);
+    // El primer bicho que toca: el más cercano a la boca entre los que quedaron en el pedacito que avanzó
+    let mejor = Infinity;
+    m.bichos.forEach((b, i) => {
+      if (b.x < 0 || b.x > ANCHO) return;   // (todavía no se ve)
+      const lejos = (b.x - L.boca.x) * g.dx + (b.y - L.boca.y) * g.dy, k = Math.min(g.largo, Math.max(antes, lejos));
+      if (Math.hypot(b.x - L.boca.x - g.dx * k, b.y - L.boca.y - g.dy * k) < L.radio && k < mejor) { mejor = k; g.bicho = i; }
+    });
+    if (g.bicho >= 0) { g.largo = mejor; g.vuelve = true; m.bichos[g.bicho].pegado = true; ev = 'pega'; }
+    else if (g.largo >= L.largo) g.vuelve = true;
+    return ev;
+  }
+  g.largo -= L.vuelve * dt;
+  if (g.largo > 0) { const b = m.bichos[g.bicho]; if (b) Object.assign(b, puntaLengua(m)); return ev; }
+  // La lengua llegó a la boca: ¡ñam! (o ¡guácala!)
+  m.lengua = null; if (g.bicho < 0) return ev;
+  const { virus } = m.bichos[g.bicho]; m.bichos[g.bicho] = nuevoBicho(m, virus, azar);
+  if (virus) { m.escupio = Math.min(m.comidos, L.escupe); m.comidos -= m.escupio; m.mareo = L.mareo; return 'virus'; }
+  if (++m.comidos >= NIVELES_ROSA[m.nivel].meta) {
+    if (m.nivel === NIVELES_ROSA.length - 1) { m.gano = true; m.bichos = []; return 'gano'; }   // (¡cero bugs de verdad!)
+    empezarNivel(m, m.nivel + 1, azar); return 'nivel';
+  }
+  return 'comida';
+}

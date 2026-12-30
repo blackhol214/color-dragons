@@ -306,6 +306,7 @@ export function crearAmbiente(Ctx = (globalThis.AudioContext || globalThis.webki
       const t = ahora() + 0.005, sq = (f, d, at = 0, v = 0.12) => tono(busEfectos, t + at, { onda: 'square', frecs: f, dur: d, vol: v, ataque: 0.003 });
       if (tipo === 'salto') sq([260, 520], 0.12);
       else if (tipo === 'comida') { sq([988], 0.07); sq([1319], 0.12, 0.07); }
+      else if (tipo === 'virus') sq([420, 70], 0.4, 0, 0.16);   // 🦠 ¡guácala!
       else if (tipo === 'puerta') { sq([523], 0.15); sq([659], 0.15, 0.1); sq([784], 0.25, 0.2); }
       else if (tipo === 'gano') [523, 659, 784, 1047, 784, 1047].forEach((f, i) => sq([f], 0.14, i * 0.11, 0.14));
       else if (tipo === 'latigo') { soplo(busEfectos, t, { buf: blancoBuf, tipo: 'bandpass', frecs: [600, 3200], q: 2, dur: 0.25, vol: 0.4, ataque: 0.01 }); sq([300, 900], 0.15, 0, 0.08); }   // 🩷 ¡fwip! (Rosa lanza el brazo)

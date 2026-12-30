@@ -119,3 +119,53 @@ describe('🗑️ Minijuego 2: Azul y los papeles (diseño de Mathias)', () => {
     expect(evs).toContain('gano');
   });
 });
+
+import { LENGUA, NIVELES_ROSA, nuevoLengua, apuntarLengua, lanzarLengua, puntaLengua, tickLengua } from '../src/minijuegos.js';
+describe('🐛 Minijuego 3: Rosa se come los bugs', () => {
+  const dado = (s = 7) => () => ((s = (s * 16807) % 2147483647) / 2147483647), dt = 1 / 60;
+  // Un juego con UN solo bicho quieto donde yo diga
+  const con = (x, y, virus = false) => { const m = nuevoLengua(dado()); m.letrero = 0; m.bichos = [{ virus, x, y, base: y, vx: 0, fase: 0, pegado: false }]; return m; };
+  const correr = (m, seg) => { const evs = []; for (let i = 0; i < seg * 60; i++) { const e = tickLengua(m, dt, {}, dado()); if (e) evs.push(e); } return evs; };
+  it('son 3 niveles: fácil, difícil y pixel perfect (ahí hay más virus que bugs)', () => {
+    expect(NIVELES_ROSA.map(n => n.id)).toEqual(['facil', 'dificil', 'pixel']); expect(NIVELES_ROSA.map(n => n.virus > n.bugs)).toEqual([false, false, true]);
+    const m = nuevoLengua(dado()); expect(m.nivel).toBe(0); expect(m.bichos.filter(b => !b.virus).length).toBe(NIVELES_ROSA[0].bugs); expect(m.bichos.filter(b => b.virus).length).toBe(NIVELES_ROSA[0].virus);
+  });
+  it('mientras sale el letrero del nivel no se puede lanzar', () => { const m = nuevoLengua(dado()); expect(lanzarLengua(m)).toBe(false); correr(m, LENGUA.letrero + 0.1); expect(lanzarLengua(m)).toBe(true); });
+  it('al llegar a la meta pasas de nivel (empiezas de 0), y solo ganas en el último', () => {
+    for (const [nivel, ev, sigue] of [[0, 'nivel', 1], [1, 'nivel', 2], [2, 'gano', 2]]) { const m = con(160, 60); m.nivel = nivel; m.comidos = NIVELES_ROSA[nivel].meta - 1; m.ang = -Math.PI / 2; lanzarLengua(m); expect(correr(m, 1)).toContain(ev); expect(m.nivel).toBe(sigue); expect(m.gano).toBe(nivel === 2); if (nivel < 2) expect(m.comidos).toBe(0); }
+  });
+  it('apuntas a un bug, lanzas la lengua y te lo comes', () => { const m = con(220, 70); apuntarLengua(m, 220, 70); expect(lanzarLengua(m)).toBe(true); expect(correr(m, 1.5)).toEqual(['pega', 'comida']); expect(m.comidos).toBe(1); });
+  it('si apuntas mal, la lengua vuelve vacía', () => { const m = con(220, 70); apuntarLengua(m, 60, 70); lanzarLengua(m); expect(correr(m, 1.5)).toEqual([]); expect(m.lengua).toBe(null); expect(m.comidos).toBe(0); });
+  it('no puedes lanzar otra lengua si ya está afuera', () => { const m = con(220, 70); lanzarLengua(m); expect(lanzarLengua(m)).toBe(false); });
+  it('🦠 comerse un virus te hace escupir 2 bugs (nunca menos de 0) y te marea', () => {
+    for (const [tenia, quedan] of [[5, 3], [1, 0]]) { const m = con(220, 70, true); m.comidos = tenia; apuntarLengua(m, 220, 70); lanzarLengua(m); while (tickLengua(m, dt, {}, dado()) !== 'virus'); expect(m.comidos).toBe(quedan); expect(lanzarLengua(m)).toBe(false); correr(m, 1); expect(lanzarLengua(m)).toBe(true); }
+  });
+  it('🟥 regla de Mathias: con 5 bugs, si te comes un virus te quedan 3', () => {
+    const rosa = con(160, 60, true); rosa.comidos = 5;
+    lanzarLengua(rosa); correr(rosa, 1);
+    expect(rosa.comidos).toBe(3);
+  });
+  it('se pega al PRIMER bicho del camino (un virus adelante tapa al bug de atrás)', () => {
+    const m = con(160, 90, true); m.bichos.push({ virus: false, x: 160, y: 40, base: 40, vx: 0, fase: 0, pegado: false }); m.t = 0; apuntarLengua(m, 160, 40); lanzarLengua(m); expect(correr(m, 1.5)).toContain('virus');
+  });
+  it('la lengua nunca va hacia el piso, y con lag no atraviesa a los bichos', () => {
+    const m = con(160, 60); apuntarLengua(m, 160, 179); expect(Math.sin(m.ang)).toBeLessThan(0); m.ang = -Math.PI / 2; lanzarLengua(m);
+    let ev = null; for (let i = 0; i < 60 && ev !== 'comida'; i++) ev = tickLengua(m, 1 / 30, {}, dado()); expect(ev).toBe('comida'); expect(puntaLengua(m)).toEqual(LENGUA.boca);
+  });
+  it('con el teclado: A y D giran la puntería y Espacio lanza', () => { const m = con(300, 10); const a = m.ang; tickLengua(m, 0.1, { izq: true }); expect(m.ang).toBeLessThan(a); expect(tickLengua(m, dt, { saltar: true })).toBe('lanza');
+    let otra = 0; for (let i = 0; i < 240; i++) if (tickLengua(m, dt, { saltar: true }) === 'lanza') otra++;
+    expect(otra).toBe(0); tickLengua(m, dt, {}); expect(tickLengua(m, dt, { saltar: true })).toBe('lanza');   // (hay que soltar y volver a apretar)
+  });
+  it('no se come a los bichos que todavía no se ven', () => { const m = con(-6, 100); apuntarLengua(m, -6, 100); m.lengua = { dx: Math.cos(m.ang), dy: Math.sin(m.ang), largo: 160, vuelve: false, bicho: -1 }; expect(correr(m, 1)).toEqual([]); });
+  it('se puede ganar: un robot que apunta bien pasa los 3 niveles en menos de 2 minutos', () => {
+    for (const s of [3, 8, 21, 55]) {
+      const azar = dado(s), m = nuevoLengua(azar); let ev = null;
+      for (let i = 0; i < 120 * 60 && ev !== 'gano'; i++) {
+        const b = m.bichos.filter(q => !q.virus && q.x > 40 && q.x < 280).sort((a, c) => Math.abs(a.x - 160) - Math.abs(c.x - 160))[0];
+        if (b && !m.lengua) { const d = Math.hypot(b.x - 160, b.y - LENGUA.boca.y) / LENGUA.sale; apuntarLengua(m, b.x + b.vx * (1 + m.comidos * LENGUA.acelera) * d, b.y); lanzarLengua(m); }
+        ev = tickLengua(m, dt, {}, azar);
+      }
+      expect(ev, `semilla ${s}`).toBe('gano'); expect(m.bichos.length).toBe(0);
+    }
+  });
+});

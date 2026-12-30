@@ -209,7 +209,7 @@
   #minijuego { position:fixed; inset:0; z-index:38; display:grid; place-items:center; background:rgba(0,0,0,.55); }
   #minijuego[hidden] { display:none; }
   #minijuego .crt { padding:14px 14px 10px; border-radius:18px; background:#cfc6ad; box-shadow:0 10px 40px rgba(0,0,0,.6), inset 0 -6px 0 #a99f86; }
-  #minijuego canvas { display:block; width:min(92vw, 960px); aspect-ratio:16/9; image-rendering:pixelated; border-radius:10px; background:#000; box-shadow:inset 0 0 30px rgba(0,0,0,.8); }
+  #minijuego canvas { display:block; margin:0 auto; width:min(92vw, 960px, calc((100vh - 90px) * 16 / 9)); aspect-ratio:16/9; image-rendering:pixelated; border-radius:10px; background:#000; box-shadow:inset 0 0 30px rgba(0,0,0,.8); }
   #minijuego .pie { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; font:700 13px ui-monospace, monospace; color:#4a4436; }
   #minijuego button { border:0; border-radius:10px; padding:8px 12px; background:#4a4436; color:#fff; font:700 15px system-ui, sans-serif; cursor:pointer; touch-action:manipulation; }
   #minijuego .tactil { display:none; gap:8px; }
@@ -427,19 +427,19 @@ import { crearVerde, animarVerde } from './src/verde.js?v=6';   // 🟢 la mario
 import { crearCafe, animarCafe, crearTierra, lanzarTierra, abrirHoyo, animarTierra } from './src/cafe.js?v=4';   // 🟤 BETA YELLOW
 import { crearMorado, animarMorado } from './src/morado.js?v=10';   // 🟣 BIG BOOT
 import { crearNaranja, animarNaranja } from './src/naranja.js?v=4';   // 🟠 el bloque con cuernos
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=67';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=70';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
 import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, encontrados, recogeSolo, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=28';
 import * as F from './src/fiesta.js?v=22';
-import * as DN from './src/debug.js?v=48';
+import * as DN from './src/debug.js?v=49';
 import { PACKS, leerPack, packDeTecla, aplicarPack, lienzoMuestra } from './src/texturas.js?v=9';
-import * as MJ from './src/minijuegos.js?v=4';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
+import * as MJ from './src/minijuegos.js?v=8';   // 🕹️ los minijuegos de la Debug Night   // 👾 la Debug Night
 import { huellaDe, hayVersionNueva, REVISAR_CADA_MS } from './src/pwa.js?v=1';
 import { escenaDe, letrasVisibles } from './src/escenas.js?v=1';
 import { crearRendererSeguro, navegadorDe, pasosSinGraficos } from './src/graficos.js?v=1';
 import { CALIDADES, CLAVE_CALIDAD, CLAVE_CALIDAD_AUTO, leerCalidad, leerNivel, calidadInicial, ratioPara, bajarCalidad, ajustarResolucion } from './src/calidad.js?v=1';
-import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=46';
-import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=46';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
+import { volumenPaso, pasoNumero, ladoDe, intervaloPasos, volumenPuerta } from './src/sonido.js?v=47';
+import { crearAmbiente, zonaSonora, leerAjustes, guardarAjustes, CLAVE_AJUSTES } from './src/sonido.js?v=47';   // cambiar ?v= al cambiar estos archivos: así el navegador nunca usa una copia vieja
 // 🖥️ La pantalla de "no se pudieron prender los gráficos 3D": qué pasó y cómo arreglarlo en TU navegador
 function mostrarSinGraficos(errores, enJuego = false) {
   ponerIdioma((() => { try { return localStorage.getItem('color-dragons:idioma') || 'es'; } catch (e) { return 'es'; } })());
@@ -1559,7 +1559,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   function usarE() { if (fantasma) return; const u = queUsar(); if (u) u.hacer(); }
   alTocar(usarBtn, () => usarE());
   // 🔧 Para probar: con ?debug en el link, la consola puede ver y mover al jugador (window.cd)
-  if (new URLSearchParams(location.search).has('debug')) window.cd = { get cafe() { return cafe; }, get morado() { return morado; }, get aplastado() { return aplastado; }, ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, get verde() { return verde; }, get verdeCuerpo() { return verdeCuerpo; }, get naranja() { return naranja; }, get vuelo() { return vuelo; }, get aturdido() { return aturdido; }, PUERTAS_AUTO, apagonPrueba: () => { empezarNoche(nuevaNoche(5)); noche.saltada = true; agarrarLinterna(); }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
+  if (new URLSearchParams(location.search).has('debug')) window.cd = { get minijuego() { return minijuego; }, get cafe() { return cafe; }, get morado() { return morado; }, get aplastado() { return aplastado; }, ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, get verde() { return verde; }, get verdeCuerpo() { return verdeCuerpo; }, get naranja() { return naranja; }, get vuelo() { return vuelo; }, get aturdido() { return aturdido; }, PUERTAS_AUTO, apagonPrueba: () => { empezarNoche(nuevaNoche(5)); noche.saltada = true; agarrarLinterna(); }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
   // La caja puesta: las solapas se cierran, y al caminar se bambolea un poquito
   function moverCaja(caja, puesta, caminando, dt, t) {
     caja.obj.visible = puesta;
@@ -4334,7 +4334,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     return { mj, x: c.x, z: c.z, pantalla, pantallaTex };
   });
   function compuCerca() {
-    if (!debugN || debugN.fase !== 'jugando' || minijuego || vuelo) return null;
+    if (!debugN || debugN.fase !== 'jugando' || minijuego || vuelo || susto) return null;
     const c = compus.find(q => Math.hypot(ps.pos.x - q.x, ps.pos.z - (q.z + 0.6)) < DN.CERCA_COMPU);
     return c && !debugN.hechos.has(c.mj.id) ? c : null;
   }
@@ -4398,6 +4398,65 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     g.fillStyle = '#000'; g.font = 'bold 9px monospace'; g.fillText(`papeles ${MJ.enCesto(m)}/${P.cantidad}`, 10, 16);
     if (m.gano) { g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(0, 0, MJ.ANCHO, MJ.ALTO); g.fillStyle = '#1b3cf5'; g.font = 'bold 16px monospace'; g.fillText('¡TODO A LA BASURA!', 78, 95); }
   }
+  // 🐛 Minijuego 3: Rosa se come los bugs (pixel art, sobre una pantalla llena de código)
+  const SPRITE_BUG = ['..K.....K..', '...K...K...', '...GGGGG...', 'K.GWGGGWG.K', '.KGKGGGKGK.', '..GGGDGGG..', 'KKGGGDGGGKK', '..GGGDGGG..', '.K.GGDGG.K.', 'K...GGG...K'];
+  const SPRITE_VIRUS = ['.....R.....', '.R...R...R.', '..R.RRR.R..', '...RRRRR...', '..RWWRWWR..', 'RRRWKRKWRRR', '..RRRRRRR..', '...RKKKR...', '..R.RRR.R..', '.R...R...R.', '.....R.....'];
+  const COLORES_BUG = { K: '#2f7a22', G: '#63e84a', D: '#2f9a25', W: '#ffffff' }, COLORES_VIRUS = { R: '#ff3b3b', W: '#ffffff', K: '#000000' };
+  const sprite = (filas, colores, x, y) => filas.forEach((f, r) => { for (let c = 0; c < f.length; c++) if (colores[f[c]]) { mjG.fillStyle = colores[f[c]]; mjG.fillRect(Math.round(x - f.length) + c * 2, Math.round(y - filas.length) + r * 2, 2, 2); } });   // (cada cuadrito mide 2: así se ven bien en el celular)
+  const COLOR_NIVEL = ['#7cff4f', '#ffb52e', '#ff4d6d'];
+  // 📸 Las fotos de Rosa (la primera vez): normal, con la boca abierta y mareada. Se les borra el fondo y se achican a puro píxel
+  const ROSA_MJ = { alto: 112, x: 0.5, pies: 0.815 };   // a qué tamaño, y dónde quedan sus pies en la foto
+  let fotosRosaMJ = null;
+  function sacarFotosRosa() {
+    if (fotosRosaMJ) return;
+    const piel = rosaCuerpo.cuerpo.children[0].material, brillo = piel.specular.getHex(), tono = piel.color.getHex();
+    piel.specular.setHex(0x1a1015); piel.color.setHex(0xc4b4bc);   // (sin el reflejo del "flash" en la cara, y más rosada; al final se deja como estaba)
+    const k = rosaCuerpo, foto = abre => {
+      k.abrirBoca(abre);
+      const grande = sacarFoto((g, esc) => {
+        const o = k.obj.clone(true); o.visible = true; o.position.set(0, 0, 0); o.scale.setScalar(1); o.rotation.set(0, 0.253, 0);   // (girada para mirar a la cámara)
+        const c = o.children[0]; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1); g.add(o);
+        esc.children.forEach(q => { if (q.geometry && q.geometry.type === 'PlaneGeometry') q.visible = false; });   // (sin piso)
+      }, 0x0c1226, 0x0c1226, { enLienzo: true });   // (el mismo azul oscuro del minijuego: Rosa es transparente y se ve lo de atrás)
+      const w = grande.width, h = grande.height, gg = grande.getContext('2d'), img = gg.getImageData(0, 0, w, h), d = img.data;
+      for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 12) + Math.abs(d[i + 1] - 18) + Math.abs(d[i + 2] - 38) < 6) d[i + 3] = 0;   // borra el fondo, como la pantalla verde de las películas
+      gg.putImageData(img, 0, 0);
+      const cv = document.createElement('canvas'); cv.height = ROSA_MJ.alto; cv.width = Math.round(ROSA_MJ.alto * w / h);
+      const q = cv.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(grande, 0, 0, cv.width, cv.height); return cv;
+    };
+    const normal = foto(0), abierta = foto(1), mareada = document.createElement('canvas'); mareada.width = normal.width; mareada.height = normal.height;
+    const q = mareada.getContext('2d'); q.drawImage(normal, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(120,220,70,.55)'; q.fillRect(0, 0, mareada.width, mareada.height);
+    piel.specular.setHex(brillo); piel.color.setHex(tono); k.abrirBoca(0); fotosRosaMJ = { normal, abierta, mareada };
+  }
+  function dibujarBugs() {
+    const { m } = minijuego, g = mjG, L = MJ.LENGUA, B = L.boca, N = MJ.NIVELES_ROSA[m.nivel];
+    g.fillStyle = '#0c1226'; g.fillRect(0, 0, MJ.ANCHO, MJ.ALTO);
+    for (let y = 0; y < 15; y++) for (let k = 0, x = 6 + (y * 7 % 4) * 8; k < 5; k++) { const w = 12 + (y * 31 + k * 17) % 34; g.fillStyle = ['#182242', '#1a2a3e', '#23203f'][(y + k) % 3]; g.fillRect(x, 6 + y * 11, w, 3); x += w + 7; }   // (renglones de "código")
+    const punta = MJ.puntaLengua(m), afuera = !!m.lengua, ap = afuera ? Math.atan2(m.lengua.dy, m.lengua.dx) : m.ang;
+    if (!afuera && !m.mareo && !m.gano && !m.letrero) { g.fillStyle = 'rgba(255,255,255,.35)'; for (let d = 44; d < L.largo; d += 9) g.fillRect(Math.round(B.x + Math.cos(ap) * d), Math.round(B.y + Math.sin(ap) * d), 2, 2); }   // la puntería
+    // Rosa: fotos de su MODELO 3D de verdad (como Azul). Tiembla como gelatina, abre la boca al lanzar la lengua, y mareada se pone verde
+    const verde = m.mareo > 0, fr = fotosRosaMJ && (verde ? fotosRosaMJ.mareada : afuera ? fotosRosaMJ.abierta : fotosRosaMJ.normal);
+    if (fr) { const k = Math.sin(m.t * 5) * 0.025; g.save(); g.translate(B.x + (verde ? Math.sin(m.t * 22) * 2 : 0), 173); g.scale(1 + k, 1 - k); g.drawImage(fr, -fr.width * ROSA_MJ.x, -fr.height * ROSA_MJ.pies); g.restore(); }
+    g.fillStyle = '#0c1226'; g.fillRect(0, 172, MJ.ANCHO, 8); g.fillStyle = '#3d4b7d'; g.fillRect(0, 172, MJ.ANCHO, 2);
+    if (afuera) { g.lineCap = 'round'; for (const [w, c] of [[6, '#8e1f50'], [3, '#ff5c9d']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(B.x, B.y); g.lineTo(punta.x, punta.y); g.stroke(); } g.fillStyle = '#ff5c9d'; g.beginPath(); g.arc(punta.x, punta.y, 4, 0, 7); g.fill(); }
+    for (const b of m.bichos) sprite(b.virus ? SPRITE_VIRUS : SPRITE_BUG, b.virus ? COLORES_VIRUS : COLORES_BUG, b.x, b.y + (Math.floor(m.t * 10 + b.fase) % 2));
+    g.fillStyle = '#fff'; g.font = 'bold 9px monospace'; g.fillText(tr('minijuego.bugs', { n: m.comidos, total: N.meta }), 8, 14);
+    g.textAlign = 'right'; g.fillStyle = COLOR_NIVEL[m.nivel]; g.fillText(tr('minijuego.nivel.' + N.id), MJ.ANCHO - 8, 14);
+    g.textAlign = 'center';
+    if (verde) { g.fillStyle = '#ff6b6b'; g.font = 'bold 11px monospace'; g.fillText(tr('minijuego.bugsVirus') + (m.escupio ? ` -${m.escupio}` : ''), 245, 150); }
+    if (m.letrero > 0) {   // el letrero de cada nivel
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 48, MJ.ANCHO, 46); g.fillStyle = '#fff'; g.font = 'bold 10px monospace'; g.fillText(tr('minijuego.nivel', { n: m.nivel + 1, total: MJ.NIVELES_ROSA.length }), MJ.ANCHO / 2, 63);
+      g.fillStyle = COLOR_NIVEL[m.nivel]; g.font = 'bold 20px monospace'; g.fillText(tr('minijuego.nivel.' + N.id), MJ.ANCHO / 2, 84);
+    }
+    if (m.gano) { g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(0, 0, MJ.ANCHO, MJ.ALTO); g.fillStyle = '#7cff4f'; g.font = 'bold 18px monospace'; g.fillText(tr('minijuego.bugsGano'), MJ.ANCHO / 2, 95); }
+    g.textAlign = 'left';
+  }
+  // Qué usa cada minijuego: cómo empieza, qué pasa en cada cuadro, cómo se dibuja y su ayuda (para agregar otro, basta un renglón)
+  const JUEGOS = {
+    yellow: { nuevo: MJ.nuevoMinijuego, tick: MJ.tickMinijuego, dibujar: dibujarMinijuego, ayuda: IS_TOUCH ? 'minijuego.ayudaTouch' : 'minijuego.ayuda' },
+    papeles: { nuevo: MJ.nuevoPapeles, tick: MJ.tickPapeles, dibujar: dibujarPapeles, ayuda: 'minijuego.ayudaPapeles' },
+    bugs: { nuevo: MJ.nuevoLengua, tick: MJ.tickLengua, dibujar: dibujarBugs, ayuda: IS_TOUCH ? 'minijuego.ayudaBugsTouch' : 'minijuego.ayudaBugs' },
+  };
   // 📸 La foto de Azul para el minijuego: se saca la primera vez (con la cámara del álbum secreto), con fondo blanco
   let fotoAzulMJ = null;
   function sacarFotoAzul() {
@@ -4423,6 +4482,13 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     const q = enLienzo(e); MJ.arrastrarPapel(minijuego.m, q.x, q.y);
     minijuego.rastro.push(q); while (minijuego.rastro.length > 2 && q.t - minijuego.rastro[0].t > 90) minijuego.rastro.shift();
   });
+  // 🐛 Rosa: el cursor apunta, y el clic (o el dedo) lanza la lengua
+  mjLienzo.addEventListener('pointermove', e => { if (minijuego && minijuego.tipo === 'bugs') { const q = enLienzo(e); MJ.apuntarLengua(minijuego.m, q.x, q.y); } });
+  mjLienzo.addEventListener('pointerdown', e => {
+    if (!minijuego || minijuego.tipo !== 'bugs' || e.button > 0) return;
+    const q = enLienzo(e); MJ.apuntarLengua(minijuego.m, q.x, q.y); e.preventDefault();
+    if (MJ.lanzarLengua(minijuego.m) && amb) amb.bip('latigo');
+  });
   const soltar = e => {
     if (!minijuego || minijuego.tipo !== 'papeles' || minijuego.m.agarrado < 0) return;
     const r = minijuego.rastro, a = r[0], b = r[r.length - 1], dt = Math.max(0.016, (b.t - a.t) / 1000);
@@ -4435,8 +4501,9 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     enCaja = false; ps.vel.set(0, 0, 0);
     const tipo = compu.mj.id;
     if (tipo === 'papeles') sacarFotoAzul();
-    minijuego = { compu, tipo, m: tipo === 'papeles' ? MJ.nuevoPapeles() : MJ.nuevoMinijuego(), teclas: { izq: false, der: false, saltar: false }, fin: 0, rastro: [] };
-    document.getElementById('minijuegoAyuda').textContent = tr(tipo === 'papeles' ? 'minijuego.ayudaPapeles' : IS_TOUCH ? 'minijuego.ayudaTouch' : 'minijuego.ayuda');
+    if (tipo === 'bugs') sacarFotosRosa();
+    minijuego = { compu, tipo, m: JUEGOS[tipo].nuevo(), teclas: { izq: false, der: false, saltar: false }, fin: 0, rastro: [] };
+    document.getElementById('minijuegoAyuda').textContent = tr(JUEGOS[tipo].ayuda);
     minijuegoEl.querySelector('.tactil').style.display = IS_TOUCH && tipo === 'yellow' ? 'flex' : 'none';   // (en el celular: botones en la pantalla)
     minijuegoEl.hidden = false;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -4458,10 +4525,10 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     for (const c of compus) c.pantalla.material.map = c.pantallaTex[debugN && debugN.hechos.has(c.mj.id) ? 1 : 0];
     if (!minijuego) return;
     const mj = minijuego, enPisoAntes = mj.m.enPiso;
-    const ev = mj.tipo === 'papeles' ? MJ.tickPapeles(mj.m, Math.min(dt, 1 / 30)) : MJ.tickMinijuego(mj.m, Math.min(dt, 1 / 30), mj.teclas);
-    if (amb) { if (mj.tipo === 'yellow' && enPisoAntes && !mj.m.enPiso && mj.m.vy < 0) amb.bip('salto'); if (ev && ev !== 'rebote') amb.bip(ev === 'cesto' ? 'comida' : ev); }
+    const ev = JUEGOS[mj.tipo].tick(mj.m, Math.min(dt, 1 / 30), mj.teclas);
+    if (amb) { if (mj.tipo === 'yellow' && enPisoAntes && !mj.m.enPiso && mj.m.vy < 0) amb.bip('salto'); if (ev && ev !== 'rebote') amb.bip({ cesto: 'comida', lanza: 'latigo', pega: 'salto', nivel: 'puerta' }[ev] || ev); }
     if (ev === 'gano') { debugN.hechos.add(mj.compu.mj.id); showToast(tr('minijuego.ganaste', { n: debugN.hechos.size, total: DN.MINIJUEGOS.length }), false, 3500); }
-    if (mj.tipo === 'papeles') dibujarPapeles(); else dibujarMinijuego();
+    JUEGOS[mj.tipo].dibujar();
     if (mj.m.gano && (mj.fin += dt) > 1.6) cerrarMinijuego();
     // 🚀 Los dragones que se acercan mientras juegas, salen volando lejos
     const yo = { x: ps.pos.x, z: ps.pos.z };
