@@ -69,6 +69,11 @@ export function objetoCerca(noche, pos) {
   if (noche.fase !== 'jugando') return -1;
   return noche.objetos.findIndex(o => o.estado === 'suelto' && Math.abs(o.y - pos.y) < 2 && Math.hypot(o.x - pos.x, o.z - pos.z) < RADIO_RECOGER);
 }
+// 📱 En el celular los objetos se recogen SOLOS al pasar cerca (idea de Mathias: tocar el botón era incómodo).
+// objeto: lo que devuelve objetoCerca (-1 = no hay ninguno cerca)
+export function recogeSolo(esCelular, objeto) {
+  return esCelular && objeto >= 0;
+}
 // Agarrar el objeto i con E (si de verdad está cerca). Devuelve true si lo agarró
 export function recoger(noche, i, pos, quien = 'yo') {
   const o = noche.objetos[i];
@@ -92,6 +97,8 @@ export function soltar(noche, quien) {
   for (const o of noche.objetos) if (o.estado === 'llevado' && o.quien === quien) { o.estado = 'suelto'; o.quien = null; k++; }
   return k;
 }
+// 📋 Para el letrero "encontrados: 5/8": cuenta los que alguien lleva Y los ya entregados (todo lo que no sigue tirado por ahí)
+export const encontrados = noche => noche.objetos.filter(o => o.estado !== 'suelto').length;
 // ¿Ya ganaste? Todos los objetos entregados en el Center Lab
 export const nocheCompleta = noche => entregados(noche) === nocheDe(noche.n).cantidad;
 // Avanza el reloj de la noche: termina la intro, y si ya ganaste, pasa a 'ganada'. Devuelve true si cambió de fase

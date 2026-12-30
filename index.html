@@ -112,6 +112,9 @@
   /* 📦 Esconderse: el aviso "Pulsa B", el botón del celular y la vista desde adentro de la caja (todo oscuro menos una rendija) */
   /* 🌙 Las noches: el contador de objetos, la intro con la voz del sombrero y el cartel de "noche completada" */
   #contador { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top,0px)); transform:translateX(-50%); z-index:12; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 18px; border-radius:14px; background:rgba(12,14,16,.78); color:#f1ece0; font:700 18px system-ui, sans-serif; pointer-events:none; white-space:nowrap; }
+  /* 📋 (compu) cuántos llevas: a la derecha, en la mitad de la pantalla (y = 0 en Scratch) */
+  #encontrados { position:fixed; right:16px; top:50%; transform:translateY(-50%); z-index:12; padding:10px 16px; border-radius:14px; background:rgba(12,14,16,.78); color:#f1ece0; font:700 18px/1.3 system-ui, sans-serif; pointer-events:none; max-width:210px; text-align:center; }
+  @media (max-width:1050px) { #contador { top:calc(86px + env(safe-area-inset-top,0px)); } }   /* (ventana angosta: baja, para que Ajustes y Sonido no lo tapen) */
   #contador b { font:400 13px/1 "ADLaM Display", Impact, sans-serif; letter-spacing:.12em; color:#b9b0d8; }
   #intro { position:fixed; inset:0; z-index:26; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:10px; padding:0 16px calc(28px + env(safe-area-inset-bottom,0px)); background:linear-gradient(transparent 50%, rgba(0,0,0,.7)); }
   #intro .intro-caja { display:flex; align-items:center; gap:16px; width:min(900px, 100%); box-sizing:border-box; padding:16px 20px; border-radius:16px; background:rgba(8,8,10,.86); border:2px solid #2c2a33; }
@@ -194,6 +197,9 @@
   #guiaBtn.btnComic { --c:#5fe0b7; --r:3deg; }
   #jump.btnComic { --c:#ff8a3d; --r:-2deg; min-width:78px; min-height:72px; }
   #jump.btnComic .ico svg { width:34px; height:34px; }
+  /* 🛸 (celular) para soltarte de Cyan: grande, al centro y POR ENCIMA de los popups, que tapaban el botón de saltar */
+  #soltarBtn.btnComic { --c:#ff4d4d; --r:-2deg; position:fixed; left:50%; margin-left:-85px; width:170px !important; min-height:84px; bottom:calc(150px + env(safe-area-inset-bottom,0px)); z-index:45; touch-action:none; }
+  #soltarBtn.btnComic .etq { font-size:20px; }
   #saltarBtn.btnComic { --c:#ffffff; --r:-2deg; flex-direction:row; gap:6px; }
   #saltarBtn.btnComic .etq { font-size:16px; }
   #saveBtn { border:3px solid #111 !important; box-shadow:4px 4px 0 #111 !important; transform:rotate(-2deg); font-style:italic !important; text-shadow:-1.5px -1.5px 0 #0d4a1d, 1.5px -1.5px 0 #0d4a1d, -1.5px 1.5px 0 #0d4a1d, 1.5px 1.5px 0 #0d4a1d; }
@@ -264,22 +270,57 @@
   #guiaCerrar { position:absolute; right:8px; top:8px; width:28px; height:28px; padding:0 !important; }
   @media (pointer:coarse) { #guia { bottom:auto; top:calc(150px + env(safe-area-inset-top,0px)); font-size:14px; } }
   /* 🎨 El menú del bot de texturas (Shift): grande y llamativo, estilo cómic */
-  #texMenu { position:fixed; inset:0; z-index:26; display:grid; place-items:center; padding:16px; background:radial-gradient(circle, rgba(255,214,10,.25), rgba(10,10,30,.7)); }
-  #texMenu .caja { width:min(720px, 100%); max-height:calc(100% - 20px); overflow:auto; box-sizing:border-box; padding:18px 18px 20px; border:4px solid #111; border-radius:20px; background:#fff7d6; box-shadow:8px 8px 0 #111; transform:rotate(-1deg); }
-  #texMenu h2 { margin:0; font:italic 900 34px/1 "Arial Black", Impact, sans-serif; color:#ff5fa2; letter-spacing:.04em; text-shadow:-2px -2px 0 #111, 2px -2px 0 #111, -2px 2px 0 #111, 2px 2px 0 #111, 0 4px 0 #111; }
-  #texMenu p { margin:6px 0 14px; font:700 14px system-ui, sans-serif; color:#3b2a6b; }
-  #texMenu .cartas { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:14px; }
-  #texMenu .carta { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 8px 12px; border:3px solid #111; border-radius:14px; background:#fff; box-shadow:4px 4px 0 #111; cursor:pointer; transform:rotate(var(--r, -2deg)); transition:transform .08s; font:inherit; color:#111; touch-action:manipulation; }
-  #texMenu .carta:nth-child(even) { --r:2deg; }
-  #texMenu .carta:hover { transform:rotate(var(--r)) scale(1.06); }
-  #texMenu .carta.puesto { background:#ffd60a; box-shadow:4px 4px 0 #111, 0 0 0 4px #ff5fa2; }
-  #texMenu .carta canvas { width:88px; height:88px; border:3px solid #111; border-radius:12px; image-rendering:auto; }
-  #texMenu .carta.pixel canvas { image-rendering:pixelated; }
-  #texMenu .carta b { font:italic 900 16px/1 "Arial Black", Impact, sans-serif; text-transform:uppercase; }
-  #texMenu .carta small { font:600 12px/1.2 system-ui, sans-serif; color:#4a3f7a; text-align:center; }
-  #texMenu .carta kbd { position:absolute; left:-10px; top:-10px; width:28px; height:28px; display:grid; place-items:center; border:3px solid #111; border-radius:50%; background:#5fe0b7; font:900 15px system-ui, sans-serif; }
+  :is(#texMenu, #masMenu) { position:fixed; inset:0; z-index:26; display:grid; place-items:center; padding:16px; background:radial-gradient(circle, rgba(255,214,10,.25), rgba(10,10,30,.7)); }
+  :is(#texMenu, #masMenu) .caja { width:min(720px, 100%); max-height:calc(100% - 20px); overflow:auto; box-sizing:border-box; padding:18px 18px 20px; border:4px solid #111; border-radius:20px; background:#fff7d6; box-shadow:8px 8px 0 #111; transform:rotate(-1deg); }
+  :is(#texMenu, #masMenu) h2 { margin:0; font:italic 900 34px/1 "Arial Black", Impact, sans-serif; color:#ff5fa2; letter-spacing:.04em; text-shadow:-2px -2px 0 #111, 2px -2px 0 #111, -2px 2px 0 #111, 2px 2px 0 #111, 0 4px 0 #111; }
+  :is(#texMenu, #masMenu) p { margin:6px 0 14px; font:700 14px system-ui, sans-serif; color:#3b2a6b; }
+  :is(#texMenu, #masMenu) .cartas { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:14px; }
+  :is(#texMenu, #masMenu) .carta { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 8px 12px; border:3px solid #111; border-radius:14px; background:#fff; box-shadow:4px 4px 0 #111; cursor:pointer; transform:rotate(var(--r, -2deg)); transition:transform .08s; font:inherit; color:#111; touch-action:manipulation; }
+  :is(#texMenu, #masMenu) .carta:nth-child(even) { --r:2deg; }
+  :is(#texMenu, #masMenu) .carta:hover { transform:rotate(var(--r)) scale(1.06); }
+  :is(#texMenu, #masMenu) .carta.puesto { background:#ffd60a; box-shadow:4px 4px 0 #111, 0 0 0 4px #ff5fa2; }
+  :is(#texMenu, #masMenu) .carta canvas { width:88px; height:88px; border:3px solid #111; border-radius:12px; image-rendering:auto; }
+  :is(#texMenu, #masMenu) .carta.pixel canvas { image-rendering:pixelated; }
+  :is(#texMenu, #masMenu) .carta b { font:italic 900 16px/1 "Arial Black", Impact, sans-serif; text-transform:uppercase; }
+  :is(#texMenu, #masMenu) .carta small { font:600 12px/1.2 system-ui, sans-serif; color:#4a3f7a; text-align:center; }
+  :is(#texMenu, #masMenu) .carta kbd { position:absolute; left:-10px; top:-10px; width:28px; height:28px; display:grid; place-items:center; border:3px solid #111; border-radius:50%; background:#5fe0b7; font:900 15px system-ui, sans-serif; }
   #texBtn.btnComic { --c:#ff5fa2; --r:-3deg; position:fixed; right:16px; bottom:calc(448px + env(safe-area-inset-bottom,0px)); z-index:15; display:none; }
   @media (pointer:coarse) { #texBtn.btnComic { display:inline-flex; } }
+  /* ➕ El botón MÁS (celular, idea de Mathias): un solo botón que abre un menú llamativo con todo lo que no es jugar */
+  #masBtn.btnComic { --c:#ffd60a; --r:-4deg; position:fixed; left:calc(16px + env(safe-area-inset-left,0px)); top:calc(14px + env(safe-area-inset-top,0px)); z-index:15; display:none; min-width:64px; }
+  #masMenu { background:radial-gradient(circle, rgba(95,224,183,.3), rgba(10,10,30,.78)); }
+  #masMenu h2 { color:#ffd60a; margin-bottom:14px; padding-right:52px; }
+  #masMenu .carta { background:var(--c); padding:12px 8px; animation:masEntra .25s backwards; animation-delay:calc(var(--i) * 40ms); }
+  #masMenu .carta .ico { display:grid; place-items:center; width:62px; height:62px; border:3px solid #111; border-radius:50%; background:#fff; }
+  #masMenu .carta .ico svg { width:38px; height:38px; display:block; }
+  #masMenu .carta small { color:#111; }
+  #masCerrar { position:absolute; right:14px; top:12px; width:46px; height:46px; border:3px solid #111; border-radius:50%; background:#ff4d4d; color:#fff; font:900 24px/1 system-ui, sans-serif; box-shadow:3px 3px 0 #111; touch-action:manipulation; }
+  @keyframes masEntra { from { transform:scale(.3) rotate(-14deg); opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { #masMenu .carta { animation:none; } }
+  @media (pointer:coarse) {
+    #masBtn.btnComic { display:inline-flex; }
+    #ajustesBtn.btnComic, #sonidoBtn.btnComic, #fpBtn.btnComic, #guiaBtn.btnComic, #texBtn.btnComic, #saveBtn { display:none !important; }   /* (viven adentro de MÁS) */
+    #cajaBtn.btnComic { right:calc(24px + env(safe-area-inset-right,0px)); bottom:calc(148px + env(safe-area-inset-bottom,0px)); }   /* justo encima de las palancas, cerca del pulgar */
+    #usarBtn.btnComic { right:calc(136px + env(safe-area-inset-right,0px)); bottom:calc(148px + env(safe-area-inset-bottom,0px)); }
+    #cajaBtn.btnComic, #usarBtn.btnComic { min-width:96px; min-height:84px; touch-action:none; }   /* (grandes: el de la caja era diminuto) */
+    #cajaBtn.btnComic .ico svg, #usarBtn.btnComic .ico svg { width:38px; height:38px; }
+    #cajaBtn.btnComic .etq, #usarBtn.btnComic .etq { font-size:15px; }
+    #usarBtn.btnComic .etq { white-space:normal; max-width:120px; text-align:center; }
+    #masMenu .cartas { grid-template-columns:repeat(2, 1fr); }
+  }
+  /* 📋 El letrero de la noche en vertical: baja un renglón y parte el texto (en una sola línea no cabía) */
+  @media (pointer:coarse) and (orientation:portrait) { #contador { top:calc(84px + env(safe-area-inset-top,0px)); width:max-content; max-width:calc(100vw - 32px); box-sizing:border-box; white-space:normal; text-align:center; padding:8px 14px; font-size:16px; } }
+  /* 📱🔄 Celular acostado: casi no hay alto (antes varios botones quedaban fuera de la pantalla; lo encontró Mathias) */
+  @media (pointer:coarse) and (orientation:landscape) and (max-height:560px) {
+    #contador { top:calc(14px + env(safe-area-inset-top,0px)); }
+    #soltarBtn.btnComic { bottom:calc(20px + env(safe-area-inset-bottom,0px)); }
+    #masMenu .cartas { grid-template-columns:repeat(3, 1fr); gap:10px; }
+    #masMenu .carta { flex-direction:row; flex-wrap:wrap; justify-content:center; padding:6px; }
+    #masMenu .carta .ico { width:44px; height:44px; } #masMenu .carta .ico svg { width:28px; height:28px; }
+    #masMenu .carta small { width:100%; }
+    #guia { top:calc(14px + env(safe-area-inset-top,0px)); }
+    #ajustesPanel, #sonidoPanel { top:10px !important; max-height:calc(100vh - 20px); overflow:auto; box-sizing:border-box; z-index:20; }   /* (Ajustes no cabía: ahora se desliza) */
+  }
 </style>
 </head>
 <body>
@@ -317,6 +358,11 @@
   <p>El bot de texturas cambia cómo se ve TODO el mundo (el juego sigue igual). Elige con 1-6 o tocando · Shift o Esc para cerrar</p>
   <div class="cartas" id="texCartas"></div>
 </div></div>
+<button type="button" id="masBtn" class="btnComic"><span class="ico" data-ico="mas"></span><span class="etq" data-t="mas.boton">Más</span></button>
+<div id="masMenu" hidden role="dialog" aria-modal="true" aria-labelledby="masTitulo"><div class="caja"><button type="button" id="masCerrar" aria-label="Cerrar" data-t-aria="ui.cerrar">×</button>
+  <h2 id="masTitulo" data-t="mas.titulo">¡MÁS!</h2>
+  <div class="cartas" id="masCartas"></div>
+</div></div>
 <button type="button" id="texBtn" class="btnComic" aria-label="Texturas"><span class="ico" data-ico="pincel"></span><span class="etq">Texturas</span></button>
 <button type="button" id="guiaBtn" class="btnComic"><span class="ico" data-ico="robot"></span><span class="etq" data-t="ui.guia">Guía</span></button>
 <button type="button" id="cajaBtn" class="btnComic" hidden><span class="ico" data-ico="caja"></span><span class="etq">Caja</span></button>
@@ -331,6 +377,7 @@
 <div id="paleta" class="panelLobby" hidden><button type="button" class="cerrar" aria-label="Cerrar" data-t-aria="ui.cerrar">×</button><h2 data-t="paleta.titulo">🎨 Elige tu color</h2><div id="paletaColores"></div></div>
 <div id="tienda" class="panelLobby" hidden><button type="button" class="cerrar" aria-label="Cerrar" data-t-aria="ui.cerrar">×</button><h2 id="tiendaTitulo">🛒 Tienda de cajas</h2><p id="tiendaMonedas" style="margin:0 0 6px"></p><div id="tiendaCajas"></div></div>
 <div id="contador" hidden><b id="contadorNoche">NOCHE 1</b><span id="contadorTexto"></span></div>
+<div id="encontrados" hidden></div>
 <div id="intro" hidden><div class="intro-caja"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="8" width="32" height="34" rx="3" fill="#0a0a0c"/><rect x="16" y="32" width="32" height="5" fill="#2a2a30"/><ellipse cx="32" cy="44" rx="28" ry="6" fill="#0a0a0c"/></svg><p id="introTexto"></p></div></div>
 <p id="cartelNoche" hidden></p>
 <p id="escapaste" hidden></p>
@@ -354,6 +401,7 @@
 <div id="portalFlash" hidden></div>
 <div id="minijuego" hidden><div class="crt"><canvas id="minijuegoLienzo" width="320" height="180"></canvas><div class="pie"><span id="minijuegoAyuda"></span><span class="tactil"><button type="button" data-t="izq">◀</button><button type="button" data-t="der">▶</button><button type="button" data-t="saltar">⤒</button></span><button type="button" id="minijuegoSalir">✕</button></div></div></div>
 <div id="popupsCyan"></div>
+<button type="button" id="soltarBtn" class="btnComic" hidden><span class="ico" data-ico="mano"></span><span class="etq" data-t="vuelo.soltar">¡Soltarte!</span></button>
 <div id="fantasmaBar" hidden><button type="button" id="fantAnt" aria-label="Anterior" data-t-aria="fantasma.anterior">◀</button><span id="fantNombre"></span><button type="button" id="fantSig" aria-label="Siguiente" data-t-aria="fantasma.siguiente">▶</button><button type="button" id="fantLobby" data-t="fantasma.lobby">🏠 Lobby</button></div>
 <button id="ajustesBtn" type="button" class="btnComic" aria-label="Ajustes de cámara" data-t-aria="ajustes.aria"><span class="ico" data-ico="engranaje"></span><span class="etq" data-t="ui.ajustes">Ajustes</span></button>
 <div id="ajustesPanel" class="panelLobby" hidden><button type="button" class="cerrar" aria-label="Cerrar" data-t-aria="ui.cerrar">×</button><h2 data-t="ajustes.titulo">⚙️ Cámara</h2>
@@ -378,9 +426,9 @@ import { crearDragon, animarDragon, crearAlitas } from './src/criaturas.js?v=19'
 import { crearVerde, animarVerde } from './src/verde.js?v=6';   // 🟢 la marioneta de trapo
 import { crearMorado, animarMorado } from './src/morado.js?v=9';   // 🟣 BIG BOOT
 import { crearNaranja, animarNaranja } from './src/naranja.js?v=3';   // 🟠 el bloque con cuernos
-import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=61';   // (v=19: textos nuevos del 🔊 sonido)
+import { t as tr, ponerIdioma, idioma, s as plural, ies } from './src/idioma.js?v=65';   // (v=19: textos nuevos del 🔊 sonido)
 import { multiplicadorRapidez, MASCOTAS, PRECIO_HUEVO, mascotaDe, abrirHuevo, venderRepetida, llevarMascota, TODAS, mascotasQueLlevas, CAMINOS, puedeEntrarCaminos, comprarCamino, ponerCamino, CAJAS, PALETA, COSTO_SEGUIR, nuevaCuenta, ganarNoche, pintar, puedeEntrar, comprar, ponerCaja, pagarParaSeguir, leerCuenta } from './src/tienda.js?v=20';
-import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=26';
+import { NOCHES, OBJETOS, MAQUINA, MESA_LINTERNAS, INTRO_SEGUNDOS, FIN_SEGUNDOS, nocheDe, nuevaNoche, NOCHE_FINAL, PISTA_SEGUNDOS, entregados, llevaDe, objetoCerca, encontrados, recogeSolo, recoger, entregar, soltar, cercaDeMaquina, cercaDeMesa, MESA_CENTRAL, tickNoche, siguienteNoche } from './src/noches.js?v=28';
 import * as F from './src/fiesta.js?v=22';
 import * as DN from './src/debug.js?v=47';
 import { PACKS, leerPack, packDeTecla, aplicarPack, lienzoMuestra } from './src/texturas.js?v=9';
@@ -459,6 +507,8 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   })();
   const ICONOS = {
     engranaje,
+    mas: 'M12 4v16 M4 12h16',
+    guardar: 'M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6',
     parlante: 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7 M19 6a8.5 8.5 0 0 1 0 12',
     mudo: 'M4 9h4l5-4v14l-5-4H4z M16 9l5 6 M21 9l-5 6',
     caja: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
@@ -1340,11 +1390,14 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
 
   canvas.addEventListener('pointerdown', e => {
     if (firstPerson && !IS_TOUCH) { if (!isLocked()) requestLock(); return; }   // el primer clic bloquea el cursor
-    dragging = true; lx = e.clientX; ly = e.clientY;
+    if (dragging) return;   // (ya hay un dedo girando la cámara)
+    dragging = true; dedoCamara = e.pointerId; lx = e.clientX; ly = e.clientY;
   });
-  addEventListener('pointerup', () => { dragging = false; });
+  // 📱 Cada dedo tiene su número (pointerId): la cámara solo le hace caso AL SUYO. Antes escuchaba a todos, y el dedo de la palanca la hacía saltar
+  let dedoCamara = null;
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerId === dedoCamara) { dragging = false; dedoCamara = null; } });
   addEventListener('pointermove', e => {
-    if (!dragging) return;
+    if (!dragging || e.pointerId !== dedoCamara) return;
     const sr = sensRaton(); tocasteCamara();
     camYaw -= (e.clientX - lx) * 0.005 * sr;
     if (firstPerson) fpPitch = Math.min(1.3, Math.max(-1.3, fpPitch - (e.clientY - ly) * 0.004 * sr));
@@ -1364,11 +1417,18 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       knobEl.style.transform = `translate(${dx}px,${dy}px)`;
       out.x = dx/max; out.y = dy/max;
     };
-    el.addEventListener('pointerdown', e => { id = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch (err) {} move(e); e.stopPropagation(); });
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); if (id !== null) return; id = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch (err) {} move(e); });
     el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
-    const end = () => { id = null; out.x = out.y = 0; knobEl.style.transform = ''; };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    const end = e => { if (e.pointerId !== id) return; id = null; out.x = out.y = 0; knobEl.style.transform = ''; };
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, end);
     return out;
+  }
+  // 👆 Botones que sirven aunque tengas OTRO dedo en la palanca: en el celular, el 'click' solo cuenta para el primer dedo.
+  // Con el dedo responde al tocar; con el ratón o el teclado, al hacer clic
+  function alTocar(boton, hacer) {
+    let ultimo = -1e9;
+    boton.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.stopPropagation(); ultimo = performance.now(); hacer(); });
+    boton.addEventListener('click', () => { if (performance.now() - ultimo > 900) hacer(); boton.blur(); });   // (el click que llega después del toque no cuenta otra vez)
   }
   const joy = makeStick(document.getElementById('stick'), document.getElementById('knob'));
   const camStickEl = document.getElementById('camStick');
@@ -1377,7 +1437,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   fpBtn.addEventListener('click', () => setFirstPerson(!firstPerson));
   const jumpBtn = document.getElementById('jump');
   jumpBtn.addEventListener('pointerdown', e => { keys.Space = true; e.stopPropagation(); });
-  jumpBtn.addEventListener('pointerup', () => keys.Space = false);
+  for (const e of ['pointerup', 'pointercancel']) jumpBtn.addEventListener(e, () => keys.Space = false);
   document.getElementById('guiaBtn').addEventListener('click', e => { guiaDialogo(guiaEl.hidden); e.currentTarget.blur(); });
 
   // Física simple
@@ -1469,7 +1529,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     dentroEl.querySelector('small').textContent = tr('armario.dentro', { como: tr(IS_TOUCH ? 'armario.salirTouch' : 'armario.salirB') });
   }
   function salirDelArmario() { escondido = null; dentroEl.hidden = true; fpPitch = 0; }
-  cajaBtn.addEventListener('click', e => { alternarEscondite(); e.currentTarget.blur(); });
+  alTocar(cajaBtn, () => alternarEscondite());
   // E: aprieta el botón rojo (puerta del Panic Hole) o abre/cierra la puerta del armario
   const usarBtn = document.getElementById('usarBtn');
   function queUsar() {
@@ -1496,7 +1556,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     return null;
   }
   function usarE() { if (fantasma) return; const u = queUsar(); if (u) u.hacer(); }
-  usarBtn.addEventListener('click', e => { usarE(); e.currentTarget.blur(); });
+  alTocar(usarBtn, () => usarE());
   // 🔧 Para probar: con ?debug en el link, la consola puede ver y mover al jugador (window.cd)
   if (new URLSearchParams(location.search).has('debug')) window.cd = { get morado() { return morado; }, get aplastado() { return aplastado; }, ps, camera, salaEn, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, get escondido() { return escondido; }, get enCaja() { return enCaja; }, get dragones() { return dragones; }, get cuerpos() { return cuerposDragon; }, get noche() { return noche; }, get fiesta() { return fiesta; }, get debugN() { return debugN; }, get cyan() { return cyan; }, get azul() { return azul; }, get yellowGlitch() { return yellowGlitch; }, get rosa() { return rosa; }, get verde() { return verde; }, get verdeCuerpo() { return verdeCuerpo; }, get naranja() { return naranja; }, get vuelo() { return vuelo; }, get aturdido() { return aturdido; }, PUERTAS_AUTO, apagonPrueba: () => { empezarNoche(nuevaNoche(5)); noche.saltada = true; agarrarLinterna(); }, get cuarenta() { return cuarenta; }, get ceroCuatro() { return ceroCuatro; }, debugNight: () => empezarDebug(), get red() { return red; }, platforms, atrapar: id => atrapado(id), get susto() { return susto; }, renderer, scene, bloqueanCamara, get camPitch() { return camPitch; }, crearMascota: id => crearMascota(id), automaticas, amigoFalso: (id, x, y, z) => { addFriend({ id, nombre: "Prueba", color: 0xff7f50, x, y, z, rot: 0 }); const f = red.otros.get(id); for (let k = 0; k < 3; k++) agregarMuestra(f.suave, [x, y, z, 0], Date.now() - 300 + k * 100, performance.now() - 300 + k * 100); return f; }, escenaAmigo: (id, dragon) => empezarEscenaAmigo(red.otros.get(id), dragon) };
   // La caja puesta: las solapas se cierran, y al caminar se bambolea un poquito
@@ -1506,11 +1566,18 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     caja.obj.rotation.z = caminando ? Math.sin(t * 14) * 0.05 : caja.obj.rotation.z * 0.8;
     caja.obj.position.y = caminando ? Math.abs(Math.sin(t * 14)) * 0.06 : 0;
   }
+  let ultimoAuto = -9;
   function updateEscondites(dt) {
     const u = queUsar();
     avisoEl.hidden = !u || IS_TOUCH;
     avisoEl.innerHTML = u ? `<kbd>E</kbd> ${u.texto}` : '';
     usarBtn.hidden = !u; if (u) ponerBoton(usarBtn, 'mano', u.texto);
+    // 📱 En el celular, los objetos (y la linterna) se recogen solos
+    if (IS_TOUCH && loginEl.hidden && !fantasma && !oculto()) {
+      const i = noche ? objetoCerca(noche, ps.pos) : -1;
+      if (recogeSolo(IS_TOUCH, i) && t - ultimoAuto > 0.4) { ultimoAuto = t; agarrar(i); }   // (cada 0.4 s como mucho: con amigos, el servidor tarda un poquito en contestar)
+      if (mesaLinternas.visible && !tengoLinterna && cercaMesaLinternas()) agarrarLinterna();
+    }
     // La puerta del armario gira de a poco hacia abierta o cerrada
     // (si un amigo está escondido adentro, en tu pantalla la puerta también está cerrada: así ves que se escondió)
     for (const a of escondites) {
@@ -1713,6 +1780,28 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   }
   ponerTextura(packTex, false);
   if (/[?&]debug\b/.test(location.search)) window.cdTex = { scene, ponerTextura };   // (para probar)
+  // ➕ El menú MÁS (celular): cada carta aprieta el botón de verdad, que está escondido. Para agregar una: ponla en esta lista
+  const MAS = [
+    { id: 'texturas', boton: 'texBtn', icono: 'pincel', color: '#ff5fa2' },
+    { id: 'guia', boton: 'guiaBtn', icono: 'robot', color: '#5fe0b7' },
+    { id: 'vista', boton: 'fpBtn', icono: 'ojo', color: '#b794ff' },
+    { id: 'sonido', boton: 'sonidoBtn', icono: 'parlante', color: '#6fb0ff' },
+    { id: 'ajustes', boton: 'ajustesBtn', icono: 'engranaje', color: '#c3cad1' },
+    { id: 'guardar', boton: 'saveBtn', icono: 'guardar', color: '#5fd878' },
+  ];
+  const masMenuEl = document.getElementById('masMenu'), masCartas = document.getElementById('masCartas');
+  function abrirMas(on) {
+    masMenuEl.hidden = !on; if (!on) return;
+    for (const k in keys) keys[k] = false;   // (que no sigas caminando con el menú abierto)
+    masCartas.innerHTML = MAS.filter(m => !document.getElementById(m.boton).hidden).map((m, i) => `<button type="button" class="carta" data-boton="${m.boton}" style="--c:${m.color};--i:${i}"><span class="ico">${svgIcono(m.icono)}</span><b>${tr('mas.' + m.id)}</b><small>${tr('mas.' + m.id + 'Que')}</small></button>`).join('');
+  }
+  alTocar(document.getElementById('masBtn'), () => abrirMas(true));
+  document.getElementById('masCerrar').addEventListener('click', () => abrirMas(false));
+  masMenuEl.addEventListener('click', e => {
+    if (e.target === masMenuEl) { abrirMas(false); return; }   // tocar afuera también cierra
+    const c = e.target.closest('.carta'); if (!c) return;
+    abrirMas(false); document.getElementById(c.dataset.boton).click();
+  });
   document.getElementById('texBtn').addEventListener('click', e => { abrirTexturas(true); e.currentTarget.blur(); });
   const guiaMeta = new THREE.Vector3();
   function updateGuia(dt) {
@@ -2442,6 +2531,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   // Jugando solo, tu compu lleva la noche; con amigos, el servidor (así todos buscan los mismos objetos)
   const pidioNoche = parseInt(new URLSearchParams(location.search).get('noche'), 10);   // (para probar: ?noche=3)
   let noche = null, activos = new Set(), platoLleno = true;
+  const encontradosEl = document.getElementById('encontrados');
   const contadorEl = document.getElementById('contador'), introEl = document.getElementById('intro'), introTexto = document.getElementById('introTexto'), cartelEl = document.getElementById('cartelNoche');
   // Los objetos que hay que buscar (formas simples, con un anillo que brilla debajo para encontrarlos)
   // conAnillo: el anillo amarillo del piso (para ver los objetos sueltos). Los que ya entregaste (en la mesa) no lo llevan
@@ -2585,11 +2675,13 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   }
   const miId = () => (red.id !== null ? red.id : 'yo');   // (con amigos, el servidor te conoce por tu número)
   function pintarContador() {
-    if (!noche) { contadorEl.hidden = true; return; }
-    const def = nocheDe(noche.n), o = OBJETOS[def.objeto], k = entregados(noche), lleva = llevaDe(noche, miId());
-    contadorEl.hidden = noche.fase !== 'jugando';
-    document.getElementById('contadorNoche').textContent = tr('noche.n', { n: noche.n }) + (def.apagon ? tr('noche.apagon') : '');
-    document.getElementById('contadorTexto').textContent = `${o.emoji} ${tr('obj.' + def.objeto)}: ${k} / ${def.cantidad}` + (lleva ? tr('noche.llevas', { n: lleva, lugar: tr('sala.centerLab') }) : '');
+    if (!noche) { contadorEl.hidden = encontradosEl.hidden = true; return; }
+    const def = nocheDe(noche.n), o = OBJETOS[def.objeto];
+    contadorEl.hidden = noche.fase !== 'jugando'; encontradosEl.hidden = contadorEl.hidden || IS_TOUCH;
+    const cuantos = `${o.emoji} ${tr('encontrados.' + def.objeto, { k: encontrados(noche), n: def.cantidad })}`;
+    encontradosEl.textContent = cuantos;
+    document.getElementById('contadorNoche').textContent = IS_TOUCH ? '' : tr('noche.n', { n: noche.n }) + (def.apagon ? tr('noche.apagon') : '');   // (en el celular, solo el de encontrados: idea de Mathias)
+    document.getElementById('contadorTexto').textContent = IS_TOUCH ? cuantos : tr('busca.' + def.objeto, { lugar: tr('sala.centerLab') });
   }
   // 🎥 La intro: "cámaras de seguridad". Varias tomas tranquilas, cada una DENTRO de una sala (así nunca atraviesa paredes),
   // con un fundido a negro entre toma y toma, mientras el sombrero habla letra por letra (despacio, para que se alcance a leer)
@@ -2840,7 +2932,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     for (const c of cuerposDragon.values()) c.obj.visible = false;
     for (const m of mallasObjetos) scene.remove(m);
     mallasObjetos = []; apagon(false);
-    contadorEl.hidden = true; introEl.hidden = true; cartelEl.hidden = true; escapasteEl.hidden = true;
+    contadorEl.hidden = encontradosEl.hidden = true; introEl.hidden = true; cartelEl.hidden = true; escapasteEl.hidden = true;
     if (escondido) alternarEscondite();
     enCaja = false; ps.pos.copy(alLado(LOBBY_SPAWN)); ps.vel.set(0, 0, 0); camYaw = 0;   // (al lado del punto: así tus amigos no aparecen adentro tuyo)
     pintarPantallaLobby();
@@ -3694,7 +3786,9 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     estrellasYo.forEach((e, i) => { e.visible = aturdido > 0; const an = t * 5 + i * 2.1; e.position.set(ps.pos.x + Math.cos(an) * 0.6, ps.pos.y + 2.4, ps.pos.z + Math.sin(an) * 0.6); });
   }
   // 🛸 EL VUELO con Cyan (idea de Mathias): null · 'lleva' (cuelgas de él) · 'cae' (te soltaste)
-  let vuelo = null, espacioAntes = false;
+  let vuelo = null, espacioAntes = false, tocoSoltar = false;   // tocoSoltar: tocaste el botón ¡SOLTARTE! (en el celular)
+  const soltarBtn = document.getElementById('soltarBtn');
+  soltarBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tocoSoltar = true; });
   const noTeVen = () => oculto() || !!minijuego || !!vuelo || aplastadoFin > 0;   // (los demás no te atacan mientras juegas en la compu o vas por el aire)
   const colchones = () => [rosa, verde, naranja, cuarenta, ceroCuatro].filter(Boolean);   // sobre quién puedes caer: todos MENOS Azul y Morado (reglas de Mathias)
   // La mira en el piso: roja si vas a caer al suelo, VERDE si hay un dragón justo abajo
@@ -3732,12 +3826,13 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     enCaja = false; aturdido = 0; mostrarPopups(false);
     const casa = DN.edificioEn(cyan.x, cyan.z) || DN.edificioEn(ps.pos.x, ps.pos.z);
     if (casa) { const p = DN.puertaDe(casa); cyan.x = p.x; cyan.z = p.z + 2.5; }   // (si estaban adentro: primero te saca por la puerta)
-    vuelo = 'lleva'; espacioAntes = true; ps.vel.set(0, 0, 0);
+    vuelo = 'lleva'; espacioAntes = true; tocoSoltar = false; ps.vel.set(0, 0, 0);
     if (amb) amb.bip('portal');
     showToast(tr(IS_TOUCH ? 'vuelo.agarraTouch' : 'vuelo.agarra'), true, 6000);
   }
   function updateVuelo(dt) {
-    mira.visible = !!vuelo; if (!vuelo) return;
+    mira.visible = !!vuelo; soltarBtn.hidden = !(IS_TOUCH && vuelo === 'lleva' && ps.pos.y > 6);   // (aparece cuando ya vas alto y te puedes soltar)
+    if (!vuelo) return;
     const mirar = 1 - Math.exp(-dt * 3);   // 🎥 la cámara mira hacia abajo, para que veas la mira y a los dragones
     camPitch += (1.15 - camPitch) * mirar; fpPitch += (-1.3 - fpPitch) * mirar;
     const abajo = DN.caesSobre(ps.pos.x, ps.pos.z, colchones());
@@ -3747,7 +3842,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       const k = 1 - Math.exp(-dt * 12);
       ps.pos.x += (cyan.x - ps.pos.x) * k; ps.pos.z += (cyan.z - ps.pos.z) * k; ps.pos.y += (Math.max(0.05, cyan.y - DN.VUELO.cuelga) - ps.pos.y) * k;
       ps.vel.set(0, 0, 0); ps.onGround = false; ps.floorY = 0;
-      const aprieta = !!keys.Space && !espacioAntes; espacioAntes = !!keys.Space;
+      const aprieta = tocoSoltar || (!!keys.Space && !espacioAntes); espacioAntes = !!keys.Space; tocoSoltar = false;
       if ((aprieta && ps.pos.y > 6) || (debugN && debugN.fase !== 'jugando')) { DN.soltarDeCyan(cyan); vuelo = 'cae'; if (abajo) DN.asustar(abajo); mostrarPopups(false); if (amb) amb.bip('latigo'); }
       return;
     }
@@ -4437,7 +4532,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (!debugN) return;   // (Morado te dejó ahí: ya estás en el lobby)
     animarYellowGlitch(dt); updateAturdido(dt);
     animarCyan(dt); animarAzul(dt); animarMareos(); animarAgarres(dt);
-    contadorEl.hidden = false;
+    contadorEl.hidden = false; encontradosEl.hidden = true;
     document.getElementById('contadorNoche').textContent = 'DEBUG NIGHT';
     document.getElementById('contadorTexto').textContent = `🕛 ${DN.horaDe(d.reloj)} · 🕹️ ${d.hechos.size}/${DN.MINIJUEGOS.length}` + (oculto() && d.fase === 'jugando' ? tr('debug.pausa') : '') + (d.reloj >= DN.FIN && faltan > 0 && d.fase === 'jugando' ? tr('debug.faltan', { n: faltan }) : '');
     if (antes !== 'amanecio' && d.fase === 'amanecio') { cartelEl.textContent = tr('debug.sobreviviste'); cartelEl.hidden = false; }
@@ -4535,7 +4630,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
     if (sinIntro) { fiesta.fase = 'fiesta'; fiesta.tiempo = 0; }
     for (const c of cuerposDragon.values()) c.obj.visible = false;
     for (const m of mallasObjetos) scene.remove(m);
-    mallasObjetos = []; apagon(false); contadorEl.hidden = true; cartelEl.hidden = true; escapasteEl.hidden = true;
+    mallasObjetos = []; apagon(false); contadorEl.hidden = encontradosEl.hidden = true; cartelEl.hidden = true; escapasteEl.hidden = true;
     if (escondido) alternarEscondite();
     enCaja = false; ps.pos.copy(alLado(FIESTA_SPAWN)); ps.vel.set(0, 0, 0); camYaw = Math.PI / 2;
     // Todo vuelve a su lugar: globos, sombrero, compuerta, rampa, puertas y bloques
@@ -4765,7 +4860,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
       if (firstPerson) fpPitch = Math.min(1.3, Math.max(-1.3, fpPitch - camJoy.y * 1.6 * sg * dt));
       else camPitch = Math.min(1.2, Math.max(0.1, camPitch + camJoy.y * 1.2 * sg * dt));
     }
-    const busy = !loginEl.hidden || !texMenuEl.hidden || !!escondido || !!susto || aturdido > 0 || aplastadoFin > 0 || !!minijuego || !!forcejeo || !!vuelo || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
+    const busy = !loginEl.hidden || !texMenuEl.hidden || !masMenuEl.hidden || !!escondido || !!susto || aturdido > 0 || aplastadoFin > 0 || !!minijuego || !!forcejeo || !!vuelo || !!(fiesta && ['intro', 'choque', 'hat', 'fin'].includes(fiesta.fase)) || !!(noche && noche.fase === 'intro');
     if (busy) fx = fz = 0; // eligiendo usuario (o metido en el armario) no te mueves
     if (naranja && naranja.empuje && !busy) { ps.walkX += naranja.empuje.x * dt; ps.walkZ += naranja.empuje.z * dt; }   // 🟠 (los minis te empujan)
     const len = Math.hypot(fx, fz);
@@ -4963,6 +5058,7 @@ document.querySelector('#sinGraficos button').addEventListener('click', () => lo
   sonidoPanel.querySelector('.cerrar').addEventListener('click', e => { sonidoPanel.hidden = true; e.currentTarget.blur(); });
   pintarSonido();
   // 🌍 Cambiar el idioma de TODO: los textos de la pantalla, los letreros, la pantalla del lobby y el ESCAPASTE
+  if (IS_TOUCH) document.querySelector('[data-t-html="login.ayuda"]').dataset.tHtml = 'login.ayudaTouch';   // (en el celular, GUARDAR vive adentro de MÁS)
   function aplicarIdioma() {
     document.documentElement.lang = idioma();
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = el.classList.contains('etq') ? sinEmoji(tr(el.dataset.t)) : tr(el.dataset.t);   // (en los botones cómic: sin emojis)

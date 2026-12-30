@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NOCHES, OBJETOS, nocheDe, lugaresObjetos, nuevaNoche, entregados, llevaDe, objetoCerca, recoger, entregar, soltar, nocheCompleta, tickNoche, siguienteNoche, INTRO_SEGUNDOS, MAQUINA, MESA_CENTRAL, cercaDeMesa } from '../src/noches.js';
+import { NOCHES, OBJETOS, nocheDe, lugaresObjetos, nuevaNoche, entregados, llevaDe, objetoCerca, encontrados, recogeSolo, recoger, entregar, soltar, nocheCompleta, tickNoche, siguienteNoche, INTRO_SEGUNDOS, MAQUINA, MESA_CENTRAL, cercaDeMesa } from '../src/noches.js';
 import { DRAGONES } from '../src/dragones.js';
 import { salaEn } from '../src/laboratorio.js';
 
@@ -98,4 +98,20 @@ describe('🍽️ se entrega en la mesa central', () => {
   it('al lado de la mesa: cuenta como cerca', () => expect(cercaDeMesa(borde)).toBe(true));
   it('en la máquina vieja de la esquina: ya no', () => expect(cercaDeMesa(MAQUINA)).toBe(false));
   it('en otro piso (justo abajo): no', () => expect(cercaDeMesa({ ...borde, y: -7 })).toBe(false));
+});
+
+describe('📱 Recoger solo, en el celular (idea de Mathias)', () => {
+  it('en el celular y con un objeto cerca, lo recoge', () => { expect(recogeSolo(true, 0)).toBe(true); expect(recogeSolo(true, 3)).toBe(true); });
+  it('si no hay ninguno cerca (-1), no', () => expect(recogeSolo(true, -1)).toBe(false));
+  it('en la compu no: ahí es con E', () => expect(recogeSolo(false, 0)).toBe(false));
+});
+
+describe('📋 El letrero "encontrados: 5/8" (idea de Mathias)', () => {
+  it('cuenta los que llevas y los entregados, pero no los que siguen tirados', () => {
+    const q = nuevaNoche(1); q.fase = 'jugando';
+    expect(encontrados(q)).toBe(0);
+    recoger(q, 0, q.objetos[0]); recoger(q, 1, q.objetos[1]); expect(encontrados(q)).toBe(2);
+    q.objetos[0].estado = 'entregado'; expect(encontrados(q)).toBe(2);
+    soltar(q, 'yo'); expect(encontrados(q)).toBe(1);
+  });
 });
